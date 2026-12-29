@@ -1,0 +1,5 @@
+add_executable(XvSignalTool XvSignalTool.cpp)
+target_link_libraries(XvSignalTool PRIVATE XvSignal)
+if(NOT WIN32)
+  set_target_properties(XvSignalTool PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+endif()

@@ -1,0 +1,5 @@
+add_executable(example_hdr_to_sdr hdr_to_sdr.c)
+target_link_libraries(example_hdr_to_sdr PRIVATE XvSignal)
+
+add_executable(example_normalize_loudness normalize_loudness.cpp)
+target_link_libraries(example_normalize_loudness PRIVATE XvSignal)

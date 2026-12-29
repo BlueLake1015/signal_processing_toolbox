@@ -1,0 +1,40 @@
+[submodule "zimg"]
+	path = third_party/zimg
+	url = https://github.com/sekrit-twc/zimg.git
+	shallow = true
+[submodule "libyuv"]
+	path = third_party/libyuv
+	url = https://github.com/lemenkov/libyuv.git
+	shallow = true
+[submodule "highway"]
+	path = third_party/highway
+	url = https://github.com/google/highway.git
+	shallow = true
+[submodule "lcms2"]
+	path = third_party/lcms2
+	url = https://github.com/mm2/Little-CMS.git
+	shallow = true
+[submodule "libsamplerate"]
+	path = third_party/libsamplerate
+	url = https://github.com/libsndfile/libsamplerate.git
+	shallow = true
+[submodule "speexdsp"]
+	path = third_party/speexdsp
+	url = https://github.com/xiph/speexdsp.git
+	shallow = true
+[submodule "libebur128"]
+	path = third_party/libebur128
+	url = https://github.com/jiixyj/libebur128.git
+	shallow = true
+[submodule "signalsmith-stretch"]
+	path = third_party/signalsmith-stretch
+	url = https://github.com/Signalsmith-Audio/signalsmith-stretch.git
+	shallow = true
+[submodule "signalsmith-linear"]
+	path = third_party/signalsmith-linear
+	url = https://github.com/Signalsmith-Audio/linear.git
+	shallow = true
+[submodule "pffft"]
+	path = third_party/pffft
+	url = https://github.com/marton78/pffft.git
+	shallow = true

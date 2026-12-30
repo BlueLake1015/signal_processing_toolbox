@@ -1,0 +1,15 @@
+# Files that scripts/get_libraries.* download: name, platform, SHA-256, address. ONNX Runtime for Android: 1.28 to 1.32 crash while loading on the emulator of a PC.
+imagemagick.tar.gz x64-linux 963130f248a8282fc5caa3cb65b1dada8cd6092229b08976839a24c9ee5a5f74 https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-39.tar.gz
+rnnoise.tar.gz all 4ac81c5c0884ec4bd5907026aaae16209b7b76cd9d7f71af582094a2f98f4b43 https://media.xiph.org/rnnoise/models/rnnoise_data-0b50c45.tar.gz
+realesrgan.zip all e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96 https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip
+rife-v4.6.bin all f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958 https://raw.githubusercontent.com/nihui/rife-ncnn-vulkan/a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7/models/rife-v4.6/flownet.bin
+rife-v4.6.param all 724569596bcd1e7b9fa50455c604777ebed99746d2ef40aa86e31b5725f1053c https://raw.githubusercontent.com/nihui/rife-ncnn-vulkan/a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7/models/rife-v4.6/flownet.param
+gtcrn.onnx all b4718df6228e7bdf1a8a435cf98f838636eb2fd331acabf86ba87c5192ebcb87 https://github.com/Xiaobin-Rong/gtcrn/raw/502ebfab64da7c4a9af78dcb9c6ceef1ebb01c73/stream/onnx_models/gtcrn_simple.onnx
+Anime4K_Upscale_CNN_x2_M.glsl all 716e02098a68f0d648761f2b96b4dd139e1cb09b174bb369fca3aa34328fff7e https://raw.githubusercontent.com/bloc97/Anime4K/v4.0.1/glsl/Upscale/Anime4K_Upscale_CNN_x2_M.glsl
+Anime4K_Restore_CNN_M.glsl all 67ea3ed26539e8de3b7d307688535d2ff17e8d147e11dda0247da7770dbecf41 https://raw.githubusercontent.com/bloc97/Anime4K/v4.0.1/glsl/Restore/Anime4K_Restore_CNN_M.glsl
+NVScaler.glsl all cd897c1f1cce62dbb62a145a8398f781f94cc2421306cbb0005b075e9c385c78 https://gist.githubusercontent.com/agyild/7e8951915b2bf24526a9343d951db214/raw/9d270a444d3c6938f8a73e883220b6d0e083e6b9/NVScaler.glsl
+NVSharpen.glsl all a8288e0fc2152b782c2c28915766470d01ee074eee3270c710e1aed16083a737 https://gist.githubusercontent.com/agyild/7e8951915b2bf24526a9343d951db214/raw/9d270a444d3c6938f8a73e883220b6d0e083e6b9/NVSharpen.glsl
+FSR.glsl all 9f178e6959025b4bf6cede2fab7c3bffd6c6893d1f0f445c0e0fb28def997442 https://gist.githubusercontent.com/agyild/82219c545228d70c5604f865ce0b0ce5/raw/f69ed591614c72c75d1823d217aec5d743940183/FSR.glsl
+onnxruntime.tgz x64-linux bb169b7e374731730d2ae406fb39de7be4b315f413a9132efe896261c31bb503 https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz
+onnxruntime.zip x64-windows aaa1d04fcf86bd31e84b90bc0cbde80e632bd0720dcc5d8ba05c4fe45c09d127 https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip
+onnxruntime.aar arm64-android 077dec5e2d821234c7dc0aba584bec8f999854b546c754cab93a90741c56fbeb https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.27.0/onnxruntime-android-1.27.0.aar

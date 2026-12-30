@@ -1,7 +1,47 @@
 # XvSignal
 
-Signal processing for video, images and audio in one library, for Windows, Linux and Android.
-It combines well-known open source libraries behind one interface that starts with `XvSignal`.
+Signal processing for video, images and audio, for Windows, Linux and Android: **51 open source
+libraries behind one interface**. A program names an operation and, if it likes, a library.
+
+```cpp
+#include <XvSignal/XvSignal.hpp>
+
+xvsig::Filter filter("denoise", "opencv", {{"strength", "0.6"}});
+filter.process(src, dst);
+
+xvsig::Filter other("denoise", "ffmpeg", {{"method", "bm3d"}});   // the same with another library
+xvsig::Filter best("denoise");                                    // or whichever suits best
+```
+
+Every library accepts every pixel format, size, colour space, sample format and sample rate: XvSignal
+converts where necessary. Its own code does not replace what the libraries can do; it connects them.
+
+| | Operations | Libraries, best first |
+|---|---|---|
+| **Video** | `convert` `resize` | zimg, FFmpeg, libplacebo, OpenCV, AVIR, libvips, OpenImageIO, Simd, stb, libyuv, CImg, ImageMagick, Leptonica, libwebp |
+| | `tonemap` (HDR to SDR) | libplacebo (also with HDR Toys), FFmpeg, OpenCV, Piccante, XvSignal |
+| | `color` `lut` | OpenColorIO with ACES, Little CMS, FFmpeg |
+| | `sharpen` `blur` `denoise` `deband` | OpenCV, FFmpeg, libplacebo, libvips, Simd, ImageMagick, OpenImageIO, CImg |
+| | `deinterlace` `stabilize` | FFmpeg (Bwdif, yadif), znedi3, vid.stab |
+| | `upscale` `interpolate` | ncnn (Real-ESRGAN, RIFE), libplacebo (FSR, Anime4K, NVIDIA), znedi3, ONNX Runtime |
+| | `compare` | VMAF, SSIMULACRA 2, PSNR and SSIM |
+| | `effect` `graph` | 440 filters of FFmpeg, GStreamer, ImageMagick, Leptonica |
+| **Images** | `decode` `encode` | Ultra HDR, libwebp, stb, OpenImageIO, libvips, ImageMagick |
+| **Audio** | `resample` | soxr, r8brain, libsamplerate, KFR, FFmpeg, miniaudio, liquid-dsp |
+| | `stretch` (speed, pitch) | Rubber Band, Signalsmith, Bungee, SoundTouch, sonic |
+| | `denoise` `voice` (echo) | DeepFilterNet, RNNoise, GTCRN, WebRTC, SpeexDSP |
+| | `effect` `graph` | FFmpeg, JUCE, miniaudio, DaisySP, Faust, GStreamer |
+| | `analyze` `fft` | libebur128, aubio, Q; FFTW, KFR, pffft, KISS FFT, liquid-dsp, VkFFT |
+
+[All libraries](docs/LIBRARIES.md) with their licences and systems, and what is not included and why.
+[Adding a library](docs/PLUGINS.md) takes about 20 lines.
+
+Each library is a plugin, a file in the folder `xvsignal`: a program only ships those that it uses.
+Libraries under the GPL are only built on request and never chosen automatically.
+
+## The core
+
+`XvSignal.dll` or `libXvSignal.so` works without any plugin. What it contains:
 
 | | What it does | Done by |
 |---|---|---|
@@ -24,11 +64,37 @@ It combines well-known open source libraries behind one interface that starts wi
 | | Voice: noise reduction, automatic gain, echo cancellation | [SpeexDSP](https://github.com/xiph/speexdsp) |
 | | Fourier transform | [pffft](https://github.com/marton78/pffft) |
 
-The result is a single file (`XvSignal.dll`, `libXvSignal.so`) of 2 to 5 MB that needs nothing but
-the system. The libraries are inside and invisible, so they cannot collide with other copies in the
-same program, for example those in FFmpeg or libVLC.
+It is a single file of 2 to 5 MB that needs nothing but the system. The libraries are inside and
+invisible, so they cannot collide with other copies in the same program, for example those in FFmpeg or
+libVLC. The same is true for each plugin.
 
 ## Use
+
+### One interface for all libraries
+
+| | C++ | C |
+|---|---|---|
+| Pictures | `filter.process(src, dst)` | `xvSigFilterVideo()` |
+| Filters that need several pictures | `tryProcess()`, `next()`, `end()` | `xvSigFilterVideo()`, `xvSigFilterNext()`, `xvSigFilterEnd()` |
+| Sound | `audio()`, `read()`, `end()` | `xvSigFilterAudio()`, `xvSigFilterRead()`, `xvSigFilterEnd()` |
+| Measurements | `compare()` or `audio()`, then `value("vmaf")` | `xvSigFilterValue()` |
+| Image files | `xvsig::decode()`, `xvsig::encode()` | `xvSigImageDecode()`, `xvSigImageEncode()` |
+| What is there | | `xvSigCatalog()`, `xvSigLibrariesFor()` |
+
+A filter is for one thread at a time; different filters can run in different threads. A wrong parameter
+is an error that lists the right ones. `XvSignalTool` makes all of it available in the
+command line:
+
+```bash
+XvSignalTool list                                                         # libraries, operations, parameters
+XvSignalTool image upscale ncnn small.png large.png size=1920x1080        # Real-ESRGAN
+XvSignalTool image effect imagemagick in.jpg out.png name=charcoal
+XvSignalTool audio denoise deepfilter noisy.wav clean.wav
+XvSignalTool audio stretch bungee in.wav out.wav speed=1.25 pitch=-2
+XvSignalTool video deinterlace ffmpeg in.yuv out.yuv --size 1920x1080 --format i420 method=bwdif
+```
+
+### Conversion, HDR and scaling with the core
 
 A conversion needs no configuration: it follows from the descriptions of the two pictures.
 
@@ -59,7 +125,7 @@ The headers in [`include/XvSignal`](include/XvSignal) describe everything:
 
 | Header | |
 |---|---|
-| `XvSignal.h` | All of the C interface: `XvSigCommon.h`, `XvSigVideo.h`, `XvSigImage.h`, `XvSigAudio.h` |
+| `XvSignal.h` | All of the C interface: `XvSigFilter.h` for the libraries, and `XvSigVideo.h`, `XvSigImage.h`, `XvSigAudio.h` for the core |
 | `XvSignal.hpp` | The same as C++17 classes that clean up after themselves and throw exceptions |
 
 [`examples`](examples) has a program in C (HDR to SDR) and one in C++ (loudness). The names do not
@@ -81,13 +147,14 @@ case `-DXVSIG_SHARED=OFF` links it statically.
 ### In a Visual Studio project
 
 Add `include` to the include directories, `lib\XvSignal.lib` to the linker input, and put
-`bin\XvSignal.dll` next to the program. The Visual C++ Redistributable is not needed.
+`bin\XvSignal.dll` next to the program, with the plugins that it uses in a folder `xvsignal`. The Visual
+C++ Redistributable is not needed.
 
 ### In an Android project
 
 ```kotlin
 android { buildFeatures { prefab = true } }
-dependencies { implementation(files("libs/XvSignal-1.0.0.aar")) }
+dependencies { implementation(files("libs/XvSignal-2.0.0.aar", "libs/XvSignal-ffmpeg-2.0.0.aar")) }
 ```
 
 ```cmake
@@ -95,8 +162,11 @@ find_package(XvSignal REQUIRED CONFIG)
 target_link_libraries(mylib PRIVATE XvSignal::XvSignal)
 ```
 
-The AAR has the ABIs arm64-v8a, armeabi-v7a, x86_64 and x86, for Android 7 (API 24) or later, and
-supports 16 KB pages. It contains no Kotlin or Java interface.
+There is one AAR for the core, with the ABIs arm64-v8a, armeabi-v7a, x86_64 and x86, and one for each
+plugin; those that need other libraries are only for arm64-v8a. They are for Android 7 (API 24) or later
+and support 16 KB pages.
+Neural networks are in the assets of their AAR, in the folder `xvsignal`: copy them to a folder of the
+app and call `xvSigAddPluginFolder()` with it. There is no Kotlin or Java interface.
 
 ## Build
 
@@ -104,15 +174,20 @@ supports 16 KB pages. It contains no Kotlin or Java interface.
 git submodule update --init --depth 1
 ```
 
-| | Command | Result |
-|---|---|---|
-| Linux | `cmake --preset release && cmake --build --preset release && ctest --preset release -j 8` | `build/bin` |
-| Windows | `scripts\build_windows.bat vs2022` or `vs2026` | `dist\windows-x64-vs2022` |
-| Windows, from Linux | `scripts/build_windows_remote.sh -- -i <key> <user>@<host>` | both, in `dist` |
-| Android | `ANDROID_HOME=<sdk> scripts/build_android.sh` | `dist/android/XvSignal-1.0.0.aar` |
+| | Libraries for the plugins, once | XvSignal | Result |
+|---|---|---|---|
+| Linux | `scripts/get_libraries.sh` | `cmake --preset release && cmake --build --preset release && ctest --preset release -j 8` | `build/bin` |
+| Windows | `powershell -ExecutionPolicy Bypass -File scripts\get_libraries.ps1` | `scripts\build_windows.bat vs2022` or `vs2026` | `dist\windows-x64-vs2022` |
+| Windows, from Linux | the same | `scripts/build_windows_remote.sh -- -i <key> <user>@<host>` | both, in `dist` |
+| libplacebo, WebRTC, VMAF and DeepFilterNet for Windows, before the others | `scripts/get_libraries.sh x64-mingw`, on Linux | `scripts/build_mingw_plugins.sh`, on Linux | `dist/windows-mingw-plugins`, which the Windows build includes |
+| Android | `ANDROID_HOME=<sdk> scripts/get_libraries.sh arm64-android` | `ANDROID_HOME=<sdk> scripts/build_android.sh` | `dist/android/*.aar` |
 
-Linux needs GCC or Clang, CMake 3.21 and Ninja; Windows only Visual Studio with C++, or open the
-folder in Visual Studio, which reads `CMakePresets.json`. The preset `debug` finds errors with
+The first step takes about an hour and up to 10 GB, all of it in `deps`. Without it, the core
+and the plugins that need no other library are built. `-DXVSIG_GPL=ON` adds the plugins under the GPL,
+`-DXVSIG_PLUGINS="ffmpeg;opencv"` builds only some.
+
+Linux needs GCC or Clang, CMake 3.21, Ninja, Meson, NASM, autotools and pkg-config; Windows only Visual
+Studio with C++, or open the folder in Visual Studio, which reads `CMakePresets.json`. The preset `debug` finds errors with
 memory and undefined behaviour. The programs in `build-android/<abi>/bin` can be copied to a
 device with `adb push` and started there.
 
@@ -143,11 +218,12 @@ The number of threads only changes the speed, not the result.
   blue of BT.709 and BT.2020 on PCs.
 - **Error diffusion** runs its last step on one thread.
 - **ARM with 32 bits** needs a processor with VFPv4, which all but the oldest devices with Android 7 have.
-- Not included: anything on the GPU, deinterlacing, HDR10+ and Dolby Vision metadata, reading files.
 
 ## Changing it
 
-`src/video/Video.cpp` starts with a drawing of the pipeline. New vector code goes into
+`src/filter/Filter.cpp` connects programs and plugins, `src/filter/Registry.cpp` finds and loads them, and
+`src/filter/Builtin.cpp` puts the libraries of the core behind the same interface. The glue for all others
+is in `plugins/src`. `src/video/Video.cpp` starts with a drawing of the pipeline. New vector code goes into
 `src/video/Kernels.cpp`, which is written once and compiled for SSE4, AVX2, AVX-512 and NEON.
 A new pixel format needs a line in `Format.cpp` and, if its layout is new, a case in `RowAccess.cpp`.
 
@@ -155,5 +231,6 @@ The libraries in `third_party` are unmodified submodules at fixed versions, comp
 `third_party/CMakeLists.txt`. After updating one, change its version in `src/common/Common.cpp` and
 run `scripts/update_licenses.sh`.
 
-All of them allow use in closed source programs, provided that
-[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is passed on with the program.
+The libraries of the core allow use in closed source programs, provided that
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is passed on with the program. For the plugins see
+[Licences](docs/PLUGINS.md#licences).

@@ -38,3 +38,63 @@
 	path = third_party/pffft
 	url = https://github.com/marton78/pffft.git
 	shallow = true
+[submodule "plugins/r8brain"]
+	path = plugins/third_party/r8brain
+	url = https://github.com/avaneev/r8brain-free-src.git
+	shallow = true
+[submodule "plugins/sonic"]
+	path = plugins/third_party/sonic
+	url = https://github.com/waywardgeek/sonic.git
+	shallow = true
+[submodule "plugins/vidstab"]
+	path = plugins/third_party/vidstab
+	url = https://github.com/georgmartius/vid.stab.git
+	shallow = true
+[submodule "plugins/daisysp"]
+	path = plugins/third_party/daisysp
+	url = https://github.com/electro-smith/DaisySP.git
+	shallow = true
+[submodule "plugins/rubberband"]
+	path = plugins/third_party/rubberband
+	url = https://github.com/breakfastquay/rubberband.git
+	shallow = true
+[submodule "plugins/znedi3"]
+	path = plugins/third_party/znedi3
+	url = https://github.com/sekrit-twc/znedi3.git
+	shallow = true
+[submodule "plugins/libultrahdr"]
+	path = plugins/third_party/libultrahdr
+	url = https://github.com/google/libultrahdr.git
+	shallow = true
+[submodule "plugins/rnnoise"]
+	path = plugins/third_party/rnnoise
+	url = https://github.com/xiph/rnnoise.git
+	shallow = true
+[submodule "plugins/piccante"]
+	path = plugins/third_party/piccante
+	url = https://github.com/cnr-isti-vclab/piccante.git
+	shallow = true
+[submodule "plugins/libplacebo"]
+	path = plugins/third_party/libplacebo
+	url = https://github.com/haasn/libplacebo.git
+	shallow = true
+[submodule "plugins/ssimulacra2"]
+	path = plugins/third_party/ssimulacra2
+	url = https://github.com/cloudinary/ssimulacra2.git
+	shallow = true
+[submodule "plugins/webrtc-audio-processing"]
+	path = plugins/third_party/webrtc-audio-processing
+	url = https://gitlab.freedesktop.org/pulseaudio/webrtc-audio-processing.git
+	shallow = true
+[submodule "plugins/hdr-toys"]
+	path = plugins/third_party/hdr-toys
+	url = https://github.com/natural-harmonia-gropius/hdr-toys.git
+	shallow = true
+[submodule "plugins/tonemapping"]
+	path = plugins/third_party/tonemapping
+	url = https://github.com/KhronosGroup/ToneMapping.git
+	shallow = true
+[submodule "plugins/third_party/vkfft"]
+	path = plugins/third_party/vkfft
+	url = https://github.com/DTolm/VkFFT.git
+	shallow = true

@@ -28,3 +28,20 @@ if(MSVC)
 else()
   target_compile_options(test_api PRIVATE -std=c99 -pedantic -Wall -Wextra -Werror)
 endif()
+
+# Every library in every operation; one test for each operation
+add_executable(test_libraries test_libraries.cpp)
+target_link_libraries(test_libraries PRIVATE XvSignal)
+foreach(test video_convert video_resize video_tonemap video_sharpen video_blur video_denoise video_deband video_deinterlace video_stabilize
+        video_upscale video_interpolate video_lut video_color video_compare video_effect video_graph image_decode image_encode
+        audio_resample audio_stretch audio_denoise audio_voice audio_effect audio_graph audio_analyze audio_fft)
+  string(REPLACE "_" ";" parts ${test})
+  add_test(NAME library_${test} COMMAND test_libraries ${parts})
+  set_tests_properties(library_${test} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+endforeach()
+
+find_package(Threads REQUIRED)
+add_executable(test_threads test_threads.cpp)
+target_link_libraries(test_threads PRIVATE XvSignal Threads::Threads)
+add_test(NAME threads COMMAND test_threads)
+set_tests_properties(threads PROPERTIES TIMEOUT 300)

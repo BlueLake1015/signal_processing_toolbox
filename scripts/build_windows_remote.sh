@@ -19,7 +19,9 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 windows=${folder//\//\\}
 
 echo "Copying the source to $folder"
-(cd "$root" && tar -cz --exclude=.git CMakeLists.txt CMakePresets.json ./*.md cmake examples include scripts src tests third_party tools) |
+mingw=() # see build_mingw_plugins.sh
+[ ! -d "$root/dist/windows-mingw-plugins" ] || mingw=(dist/windows-mingw-plugins)
+(cd "$root" && tar -cz --exclude=.git "${mingw[@]}" CMakeLists.txt CMakePresets.json ./*.md cmake examples include plugins scripts src tests third_party tools) |
   ssh "$@" "(if not exist $windows mkdir $windows) & tar -xzf - -C $folder"
 
 # Both at the same time, each with half of the processors
@@ -34,10 +36,10 @@ for version in $versions; do
    [ $result = ok ]) &
   pids+=($!)
 done
-status=0
+status=0 # the libraries for the plugins have to be there: scripts/get_libraries.ps1 on that PC
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
 [ $status = 0 ] || exit 1
 
 mkdir -p "$root/dist"
-ssh "$@" "tar -czf - -C $folder/dist ." | tar -xz -C "$root/dist"
+ssh "$@" "tar -czf - -C $folder/dist $(printf 'windows-x64-%s ' $versions)" | tar -xz -C "$root/dist"
 ls -d "$root"/dist/windows-*

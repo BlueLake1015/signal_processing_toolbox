@@ -36,6 +36,7 @@ extern "C" {
 
 typedef enum XvSigResult {
     XVSIG_OK = 0,
+    XVSIG_AGAIN = 1, /* filters: no result yet, more input is needed */
     XVSIG_ERR_INVALID = -1,     /* an argument is wrong */
     XVSIG_ERR_UNSUPPORTED = -2, /* valid, but this combination is not implemented */
     XVSIG_ERR_NOMEM = -3,

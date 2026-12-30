@@ -156,7 +156,7 @@ static XvSigResult checkOptions(const XvSigVideoOptions &o)
     const auto bad = [](const char *name) { return fail(XVSIG_ERR_INVALID, "the option %s is out of range", name); };
     if (!within(o.threads, 0, 1024))
         return bad("threads");
-    if (!within(o.crop_x, 0, 65536) || !within(o.crop_y, 0, 65536) || !within(o.crop_width, 0, 65536) || !within(o.crop_height, 0, 65536)
+    if (!within(o.crop_x, -1, 65536) || !within(o.crop_y, -1, 65536) || !within(o.crop_width, 0, 65536) || !within(o.crop_height, 0, 65536)
         || (o.crop_width > 0) != (o.crop_height > 0))
         return bad("crop");
     if (!within(o.scale_filter, 0, XVSIG_FILTER_SPLINE64) || !within(o.chroma_filter, 0, XVSIG_FILTER_SPLINE64))
@@ -364,13 +364,13 @@ void XvSigVideo::plan(const XvSigFrame &src, const XvSigFrame &dst)
     double x = 0, y = 0, w = src.width, h = src.height;
     if (options.crop_width > 0)
         x = options.crop_x, y = options.crop_y, w = options.crop_width, h = options.crop_height;
-    if (x + w > src.width + 1e-6 || y + h > src.height + 1e-6)
+    if (x + w > src.width + 1 + 1e-6 || y + h > src.height + 1 + 1e-6)
         throw std::invalid_argument("the crop rectangle is larger than the source");
-    const auto isWhole = [](double v, int unit) { return v == std::floor(v) && int(v) % unit == 0; };
+    const auto isWhole = [](double v, int unit) { return v >= 0 && v == std::floor(v) && int(v) % unit == 0; };
     const int unitX = in.layout == Layout::V210 ? 6 : 1 << in.subW, unitY = 1 << in.subH;
     cropX = cropY = 0;
     cropWidth = src.width, cropHeight = src.height;
-    if (isWhole(x, unitX) && isWhole(y, unitY) && isWhole(w, 1) && isWhole(h, 1)) {
+    if (isWhole(x, unitX) && isWhole(y, unitY) && isWhole(w, 1) && isWhole(h, 1) && x + w <= src.width && y + h <= src.height) {
         cropX = int(x), cropY = int(y), cropWidth = int(w), cropHeight = int(h);
         x = y = 0;
     }

@@ -24,11 +24,27 @@ for abi in "${abis[@]}"; do
     cmake --build "$build" -j "${XVSIG_JOBS:-6}" >>"$build.log" 2>&1 &&
     cmake --install "$build" --strip --prefix "$root/dist/android/$abi" >>"$build.log" 2>&1 ||
     { echo "$abi: FAILED, see $build.log" >&2; grep -E "error|undefined" "$build.log" | head -20 >&2; exit 1; }
-    echo "$abi: $(stat -c %s "$root/dist/android/$abi/lib/libXvSignal.so") bytes"
+    echo "$abi: $(find "$root/dist/android/$abi/lib" -name "libxvsig_*.so" | wc -l) plugins, XvSignal $(stat -c %s "$root/dist/android/$abi/lib/libXvSignal.so") bytes"
   ) &
   pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid" || exit 1; done
+
+pack() { # pack <folder> <aar>
+python3 -I - "$1" "$2" <<'PYTHON'
+import io, os, sys, zipfile
+package, aar = sys.argv[1:]
+empty = io.BytesIO()
+zipfile.ZipFile(empty, "w").close() # an AAR needs a classes.jar, even without classes
+with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("classes.jar", empty.getvalue())
+    z.writestr("R.txt", "")
+    for folder, _, files in sorted(os.walk(package)):
+        for name in sorted(files):
+            path = os.path.join(folder, name)
+            z.write(path, os.path.relpath(path, package))
+PYTHON
+}
 
 package="$root/build-android/aar"
 rm -rf "$package"
@@ -51,17 +67,37 @@ XML
 mkdir -p "$package/META-INF"
 cp "$root/THIRD_PARTY_LICENSES.md" "$package/META-INF/"
 aar="$root/dist/android/XvSignal-$version.aar"
-python3 -I - "$package" "$aar" <<'PYTHON'
-import io, os, sys, zipfile
-package, aar = sys.argv[1:]
-empty = io.BytesIO()
-zipfile.ZipFile(empty, "w").close() # an AAR needs a classes.jar, even without classes
-with zipfile.ZipFile(aar, "w", zipfile.ZIP_DEFLATED) as z:
-    z.writestr("classes.jar", empty.getvalue())
-    z.writestr("R.txt", "")
-    for folder, _, files in sorted(os.walk(package)):
-        for name in sorted(files):
-            path = os.path.join(folder, name)
-            z.write(path, os.path.relpath(path, package))
-PYTHON
+pack "$package" "$aar"
 echo "$aar"
+
+# The licences of all libraries behind the plugins
+mkdir -p "$root/dist/android/licenses"
+for abi in "${abis[@]}"; do
+  [ ! -d "$root/dist/android/$abi/share/doc/XvSignal/licenses" ] || cp -r "$root/dist/android/$abi/share/doc/XvSignal/licenses/." "$root/dist/android/licenses/"
+done
+
+# One AAR for each plugin, so that an app only contains what it uses. Their data is in the assets.
+declare -A data=([ncnn]="realesr-animevideov3-x*.* rife-v4.6.*" [onnxruntime]="gtcrn.onnx")
+declare -A extra=([onnxruntime]="libonnxruntime.so")
+for file in $(find "$root/dist/android" -name 'libxvsig_*.so' -printf '%f\n' | sort -u); do
+  name=${file#libxvsig_} && name=${name%.so}
+  package="$root/build-android/aar-$name"
+  rm -rf "$package"
+  for abi in "${abis[@]}"; do
+    [ -f "$root/dist/android/$abi/lib/$file" ] || continue
+    mkdir -p "$package/jni/$abi"
+    for library in "$file" ${extra[$name]:-}; do cp "$root/dist/android/$abi/lib/$library" "$package/jni/$abi/"; done
+  done
+  for pattern in ${data[$name]:-}; do
+    mkdir -p "$package/assets/xvsignal"
+    cp "$root"/deps/models/$pattern "$package/assets/xvsignal/"
+  done
+  cat >"$package/AndroidManifest.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="xv.signal.$name">
+    <uses-sdk android:minSdkVersion="$api" />
+</manifest>
+XML
+  pack "$package" "$root/dist/android/XvSignal-$name-$version.aar"
+done
+ls "$root/dist/android" | grep -c "aar$" | sed 's/$/ AAR files in dist\/android/'

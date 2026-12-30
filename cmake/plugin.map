@@ -1,0 +1,4 @@
+{
+  global: xvsig_plugin;
+  local: *;
+};

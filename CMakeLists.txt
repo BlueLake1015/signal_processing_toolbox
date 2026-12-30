@@ -1,5 +1,33 @@
 cmake_minimum_required(VERSION 3.21)
-project(XvSignal VERSION 1.0.0 LANGUAGES C CXX DESCRIPTION "Signal processing for video, images and audio")
+
+# The plugins use the libraries that scripts/get_libraries.* puts into deps/
+option(XVSIG_BUILD_PLUGINS "Build the plugins for further libraries, if these are in deps/" ON)
+set(XVSIG_VCPKG "${CMAKE_CURRENT_SOURCE_DIR}/deps/vcpkg/scripts/buildsystems/vcpkg.cmake")
+if(XVSIG_BUILD_PLUGINS AND EXISTS "${XVSIG_VCPKG}" AND NOT DEFINED PROJECT_NAME)
+  if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(_platform arm64-android)
+  elseif(ANDROID_ABI)
+    set(_platform "${ANDROID_ABI}-android") # not prepared: no plugins that need libraries
+  elseif(CMAKE_TOOLCHAIN_FILE MATCHES "mingw")
+    set(_platform x64-mingw)
+  elseif(CMAKE_HOST_WIN32)
+    set(_platform x64-windows)
+  else()
+    set(_platform x64-linux)
+  endif()
+  set(VCPKG_TARGET_TRIPLET "${_platform}-xv" CACHE STRING "")
+  set(VCPKG_INSTALLED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/installed-${_platform}" CACHE PATH "")
+  set(VCPKG_OVERLAY_TRIPLETS "${CMAKE_CURRENT_SOURCE_DIR}/plugins/triplets" CACHE STRING "")
+  set(VCPKG_MANIFEST_MODE OFF CACHE BOOL "")
+  if(EXISTS "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}" AND NOT CMAKE_TOOLCHAIN_FILE STREQUAL XVSIG_VCPKG)
+    if(CMAKE_TOOLCHAIN_FILE)
+      set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE "${CMAKE_TOOLCHAIN_FILE}" CACHE FILEPATH "")
+    endif()
+    set(CMAKE_TOOLCHAIN_FILE "${XVSIG_VCPKG}" CACHE FILEPATH "" FORCE)
+  endif()
+endif()
+
+project(XvSignal VERSION 2.0.0 LANGUAGES C CXX DESCRIPTION "Signal processing for video, images and audio")
 
 option(XVSIG_SHARED "Build a shared library (off: static, for use with add_subdirectory)" ON)
 option(XVSIG_BUILD_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
@@ -47,7 +75,10 @@ add_library(Xv::XvSignal ALIAS XvSignal)
 set(XVSIG_HEADERS
   include/XvSignal/XvSigAudio.h
   include/XvSignal/XvSigCommon.h
+  include/XvSignal/XvSigFilter.h
   include/XvSignal/XvSigImage.h
+  include/XvSignal/XvSigPlugin.h
+  include/XvSignal/XvSigPlugin.hpp
   include/XvSignal/XvSigVideo.h
   include/XvSignal/XvSignal.h
   include/XvSignal/XvSignal.hpp)
@@ -55,7 +86,6 @@ target_sources(XvSignal PRIVATE
   ${XVSIG_HEADERS}
   src/audio/Converter.cpp
   src/audio/Eq.cpp
-  src/audio/Fft.cpp
   src/audio/Limiter.cpp
   src/audio/Loudness.cpp
   src/audio/Stretch.cpp
@@ -65,6 +95,10 @@ target_sources(XvSignal PRIVATE
   src/common/Error.h
   src/common/ThreadPool.cpp
   src/common/ThreadPool.h
+  src/filter/Builtin.cpp
+  src/filter/Filter.cpp
+  src/filter/Registry.cpp
+  src/filter/Registry.h
   src/image/Blend.cpp
   src/image/Icc.cpp
   src/image/Rotate.cpp
@@ -88,7 +122,7 @@ target_include_directories(XvSignal
   PUBLIC "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
   PRIVATE src)
 target_compile_definitions(XvSignal PRIVATE XVSIG_BUILD "XVSIG_VERSION=\"${PROJECT_VERSION}\"")
-target_link_libraries(XvSignal PRIVATE xvsig_third_party Threads::Threads)
+target_link_libraries(XvSignal PRIVATE xvsig_third_party Threads::Threads ${CMAKE_DL_LIBS})
 if(WIN32)
   set_target_properties(XvSignal PROPERTIES PREFIX "") # XvSignal.dll with every compiler
 elseif(NOT ANDROID)
@@ -110,6 +144,16 @@ else()
     # Other copies of zimg, libyuv or Speex in the same program must not get mixed up with ours
     target_link_options(XvSignal PRIVATE "-Wl,--version-script=${PROJECT_SOURCE_DIR}/cmake/XvSignal.map" -Wl,--no-undefined -Wl,--gc-sections)
     set_property(TARGET XvSignal APPEND PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/XvSignal.map")
+  endif()
+endif()
+
+if(XVSIG_BUILD_PLUGINS AND XVSIG_SHARED)
+  add_subdirectory(plugins)
+  get_property(_plugins GLOBAL PROPERTY XVSIG_PLUGINS)
+  if(_plugins)
+    list(TRANSFORM _plugins REPLACE "(.+)" "\"\\1\"")
+    list(JOIN _plugins "," _plugins)
+    target_compile_definitions(XvSignal PRIVATE "XVSIG_PLUGIN_NAMES=${_plugins}")
   endif()
 endif()
 

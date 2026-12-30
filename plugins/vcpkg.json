@@ -1,0 +1,29 @@
+{
+  "$comment": "Libraries behind the plugins. Installed by scripts/get_libraries.*; versions are those of the vcpkg commit named there.",
+  "dependencies": [
+    { "name": "ffmpeg", "default-features": false, "features": [ "avcodec", "avfilter", "avformat", "swresample", "swscale" ] },
+    { "name": "opencv4", "default-features": false, "features": [ "intrinsics", "thread" ] },
+    "opencolorio",
+    { "name": "openimageio", "default-features": false, "features": [ "webp" ] },
+    { "name": "libvips", "features": [ "jpeg", "lcms", "png", "webp" ], "platform": "linux" },
+    { "name": "leptonica", "default-features": false },
+    "libwebp",
+    "cimg",
+    "avir",
+    "stb",
+    { "name": "simd", "platform": "!android" },
+    { "name": "ncnn", "features": [ "vulkan" ], "platform": "!android" },
+    { "name": "ncnn", "platform": "android" },
+    { "name": "libvmaf", "platform": "!windows" },
+    "soxr",
+    "soundtouch",
+    "bungee",
+    "cycfi-q",
+    "kissfft",
+    "miniaudio",
+    { "name": "liquid-dsp", "platform": "linux" },
+    "fftw3",
+    { "name": "kfr", "features": [ "dft" ], "platform": "!android" },
+    { "name": "aubio", "default-features": false }
+  ]
+}

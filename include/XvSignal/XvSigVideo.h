@@ -185,7 +185,7 @@ XVSIG_API void xvSigFrameFree(XvSigFrame *frame); /* only for frames of xvSigFra
 
 /* ---- options ----------------------------------------------------------- */
 
-typedef enum XvSigFilter {
+typedef enum XvSigScaling {
     XVSIG_FILTER_POINT = 0,
     XVSIG_FILTER_BILINEAR = 1,
     XVSIG_FILTER_BICUBIC = 2, /* a, b: the parameters B and C, default 0, 0.5 (Catmull-Rom) */
@@ -193,7 +193,7 @@ typedef enum XvSigFilter {
     XVSIG_FILTER_SPLINE36 = 4,
     XVSIG_FILTER_LANCZOS = 5, /* a: taps, default 3 */
     XVSIG_FILTER_SPLINE64 = 6
-} XvSigFilter;
+} XvSigScaling;
 
 typedef enum XvSigDither {
     XVSIG_DITHER_NONE = 0,
@@ -243,11 +243,12 @@ typedef struct XvSigVideoOptions {
      * in BT.709 and BT.2020 up to 3% on PCs, and there is no dither. */
     int32_t fast;
 
-    /* part of the source to use, in pixels and fractions of them; width 0: everything */
+    /* part of the source to use, in pixels and fractions of them; width 0: everything. It may reach
+     * one pixel beyond the edges, to move a picture by a fraction. */
     double crop_x, crop_y, crop_width, crop_height;
 
-    int32_t scale_filter;  /* XvSigFilter */
-    int32_t chroma_filter; /* XvSigFilter */
+    int32_t scale_filter;  /* XvSigScaling */
+    int32_t chroma_filter; /* XvSigScaling */
     double filter_a, filter_b; /* parameters of scale_filter, NAN: default */
     int32_t dither; /* XvSigDither */
 

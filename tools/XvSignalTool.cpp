@@ -26,6 +26,12 @@ static const char usage[] = R"(XvSignalTool convert <in> <out> [options]   conve
 XvSignalTool compare <a> <b> [options]      PSNR and SSIM of two raw video files
 XvSignalTool bench [threads] [filter]       measures the speed
 
+XvSignalTool list                           libraries, operations and parameters
+XvSignalTool image <operation> <library> <in> <out> [name=value...]     an image file
+XvSignalTool video <operation> <library> <in> <out> [options] [name=value...]    a raw video file
+XvSignalTool audio <operation> <library> <in.wav> <out.wav> [name=value...]      a WAV file; rate=<Hz> for the output
+      library: a name of the list, or auto
+
 The files contain nothing but pictures without gaps, as ffmpeg -f rawvideo writes them.
 
 Input:   --size 1920x1080  --format i420  --color sdr|sdr601|sdr2020|pq|hlg|p3  --range limited|full  --peak <cd/m2>
@@ -204,6 +210,122 @@ static int bench(int threads, const char *filter)
     return 0;
 }
 
+// ---- any library -----------------------------------------------------------------------------
+
+static std::vector<uint8_t> readFile(const std::string &name)
+{
+    std::ifstream file(name, std::ios::binary);
+    if (!file)
+        die("cannot open " + name);
+    return std::vector<uint8_t>((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+static void writeFile(const std::string &name, const std::vector<uint8_t> &data)
+{
+    std::ofstream file(name, std::ios::binary);
+    if (!file.write(reinterpret_cast<const char *>(data.data()), std::streamsize(data.size())))
+        die("cannot write " + name);
+}
+
+// Takes the name=value arguments out of the command line
+static xvsig::Params paramsOf(std::vector<std::string> &arguments)
+{
+    xvsig::Params params;
+    std::vector<std::string> rest;
+    for (const std::string &a : arguments) {
+        const size_t equals = a.find('=');
+        if (a.compare(0, 2, "--") && equals != std::string::npos)
+            params.emplace_back(a.substr(0, equals), a.substr(equals + 1));
+        else
+            rest.push_back(a);
+    }
+    arguments = rest;
+    return params;
+}
+
+static std::string take(xvsig::Params &params, const std::string &name)
+{
+    for (size_t i = 0; i < params.size(); ++i) {
+        if (params[i].first == name) {
+            const std::string value = params[i].second;
+            params.erase(params.begin() + ptrdiff_t(i));
+            return value;
+        }
+    }
+    return "";
+}
+
+// size=<w>x<h>: of the result
+static int image(std::vector<std::string> a)
+{
+    xvsig::Params params = paramsOf(a);
+    if (a.size() != 4)
+        die("image <operation> <library> <in> <out> [name=value...]");
+    const xvsig::Frame in = xvsig::decode(readFile(a[2]));
+    XvSigFrame size = in;
+    const std::string wanted = take(params, "size");
+    if (!wanted.empty())
+        setSize(size, wanted);
+    xvsig::Filter filter(a[0], a[1] == "auto" ? "" : a[1], params);
+    const xvsig::Frame out(size.width, size.height, in->format == XVSIG_PIX_RGBAF32 || in->format == XVSIG_PIX_RGBA16 ? XVSIG_PIX_RGBA16 : XVSIG_PIX_RGBA);
+    filter.process(in, out);
+    writeFile(a[3], xvsig::encode(out, a[3].substr(a[3].rfind('.') + 1)));
+    std::printf("%dx%d by %s\n", out->width, out->height, filter.library().c_str());
+    return 0;
+}
+
+static int audio(std::vector<std::string> a)
+{
+    xvsig::Params params = paramsOf(a);
+    if (a.size() != 4)
+        die("audio <operation> <library> <in.wav> <out.wav> [name=value...]");
+    const std::vector<uint8_t> file = readFile(a[2]);
+    const auto number32 = [&](size_t at) { return at + 4 <= file.size() ? uint32_t(file[at]) | uint32_t(file[at + 1]) << 8 | uint32_t(file[at + 2]) << 16 | uint32_t(file[at + 3]) << 24 : 0; };
+    XvSigAudioFormat format{};
+    size_t data = 0, size = 0;
+    for (size_t at = 12; at + 8 <= file.size(); at += 8 + (number32(at + 4) + 1) / 2 * 2) {
+        if (!std::memcmp(&file[at], "fmt ", 4)) {
+            const int bits = int(number32(at + 20) >> 16), kind = int(number32(at + 8) & 0xFFFF);
+            format.channels = int32_t(number32(at + 8) >> 16), format.sample_rate = int32_t(number32(at + 12));
+            format.sample_format = bits == 8 ? XVSIG_SAMPLE_U8 : bits == 16 ? XVSIG_SAMPLE_S16 : bits == 24 ? XVSIG_SAMPLE_S24 : bits == 64 ? XVSIG_SAMPLE_F64 : kind == 1 ? XVSIG_SAMPLE_S32 : XVSIG_SAMPLE_F32;
+        } else if (!std::memcmp(&file[at], "data", 4)) {
+            data = at + 8, size = std::min<size_t>(number32(at + 4), file.size() - data);
+            break;
+        }
+    }
+    static const int bytes[] = {0, 1, 2, 3, 4, 4, 8};
+    if (!data || format.channels < 1 || !format.sample_format)
+        die(a[2] + " is not a WAV file");
+    XvSigAudioFormat out = {XVSIG_SAMPLE_S16, format.sample_rate, format.channels};
+    const std::string rate = take(params, "rate");
+    if (!rate.empty())
+        out.sample_rate = std::atoi(rate.c_str());
+    xvsig::Filter filter(a[0], a[1] == "auto" ? "" : a[1], params);
+    filter.setOutput(out);
+    const int frame = bytes[format.sample_format] * format.channels, total = int(size / size_t(frame));
+    std::vector<uint8_t> result(44);
+    const auto collect = [&] {
+        std::vector<uint8_t> part(size_t(filter.available()) * 2 * size_t(out.channels));
+        void *to = part.data();
+        filter.read(&to, filter.available());
+        result.insert(result.end(), part.begin(), part.end());
+    };
+    for (int i = 0; i < total; i += 4800) {
+        const void *from = &file[data + size_t(i) * size_t(frame)];
+        filter.audio(format, &from, std::min(4800, total - i));
+        collect();
+    }
+    filter.end();
+    collect();
+    const auto put = [&](size_t at, uint32_t v) { for (size_t k = 0; k < 4; ++k) result[at + k] = uint8_t(v >> (8 * k)); };
+    std::memcpy(&result[0], "RIFF", 4), put(4, uint32_t(result.size() - 8)), std::memcpy(&result[8], "WAVEfmt ", 8), put(16, 16);
+    put(20, 1u | uint32_t(out.channels) << 16), put(24, uint32_t(out.sample_rate)), put(28, uint32_t(out.sample_rate * out.channels * 2)), put(32, uint32_t(out.channels * 2) | 16u << 16);
+    std::memcpy(&result[36], "data", 4), put(40, uint32_t(result.size() - 44));
+    writeFile(a[3], result);
+    std::printf("%d frames by %s\n%s", int((result.size() - 44) / 2) / out.channels, filter.library().c_str(), xvSigFilterResults(filter.get()));
+    return 0;
+}
+
 // ---- files -----------------------------------------------------------------------------------
 
 int main(int argc, char **argv)
@@ -211,7 +333,36 @@ try {
     const std::string command = argc > 1 ? argv[1] : "";
     if (command == "bench")
         return bench(argc > 2 ? std::atoi(argv[2]) : 0, argc > 3 ? argv[3] : nullptr);
-    if ((command != "convert" && command != "compare") || argc < 4) {
+    if (command == "list") {
+        std::printf("%s", xvSigCatalog());
+        return 0;
+    }
+    std::vector<std::string> rest(argv + std::min(argc, 2), argv + argc);
+    if (command == "image")
+        return image(rest);
+    if (command == "audio")
+        return audio(rest);
+    // video <operation> <library> <in> <out> ...: as convert, but with a filter
+    const bool video_ = command == "video" && argc >= 6;
+    std::string operation, library;
+    xvsig::Params params;
+    std::vector<char *> kept(argv, argv + argc);
+    if (video_) {
+        operation = argv[2], library = std::strcmp(argv[3], "auto") ? argv[3] : "";
+        kept.erase(kept.begin() + 2, kept.begin() + 4);
+        for (size_t i = 4; i < kept.size();) {
+            const char *equals = std::strchr(kept[i], '=');
+            if (std::strncmp(kept[i], "--", 2) && equals) {
+                params.emplace_back(std::string(kept[i], size_t(equals - kept[i])), equals + 1);
+                kept.erase(kept.begin() + ptrdiff_t(i));
+            } else {
+                i += std::strncmp(kept[i], "--fast", 6) && std::strncmp(kept[i], "--expand", 8) ? 2 : 1;
+            }
+        }
+        argc = int(kept.size());
+        argv = kept.data();
+    }
+    if ((command != "convert" && command != "compare" && !video_) || argc < 4) {
         std::printf("%s\n\n%s", xvSigBuildInfo(), usage);
         for (const auto &f : formats)
             std::printf(" %s", f.first.c_str());
@@ -340,6 +491,24 @@ try {
     std::ofstream result(argv[3], std::ios::binary);
     if (!result)
         die(std::string("cannot write ") + argv[3]);
+    if (video_) {
+        xvsig::Filter filter(operation, library, params);
+        int made = 0;
+        const auto write = [&] {
+            if (!result.write(b.data(), std::streamsize(b.size())))
+                die(std::string("cannot write ") + argv[3]);
+            ++made;
+        };
+        for (; file.read(a.data(), std::streamsize(a.size())); ++count) {
+            for (XvSigResult r = filter.tryProcess(in, out); r == XVSIG_OK; r = filter.next(out))
+                write();
+        }
+        filter.end();
+        while (filter.next(out) == XVSIG_OK)
+            write();
+        std::printf("%d pictures from %d by %s\n%s", made, count, filter.library().c_str(), xvSigFilterResults(filter.get()));
+        return made ? 0 : 1;
+    }
     xvsig::Video video(o.threads);
     video.options() = o;
     for (; file.read(a.data(), std::streamsize(a.size())); ++count) {

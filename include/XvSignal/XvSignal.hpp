@@ -282,10 +282,10 @@ private:
 
 class Fft {
 public:
-    explicit Fft(int size)
+    explicit Fft(int size, const std::string &library = "pffft")
     {
         XvSigFft *fft = nullptr;
-        check(xvSigFftCreate(size, &fft));
+        check(xvSigFftCreateWith(library.c_str(), size, &fft));
         m_fft.reset(fft);
     }
     void forward(const float *samples, float *spectrum) { xvSigFftForward(m_fft.get(), samples, spectrum); }
@@ -294,5 +294,117 @@ public:
 private:
     Handle<XvSigFft, xvSigFftDestroy> m_fft;
 };
+
+using Params = std::vector<std::pair<std::string, std::string>>;
+
+inline std::vector<std::string> joined(const Params &params)
+{
+    std::vector<std::string> all;
+    for (const auto &p : params)
+        all.push_back(p.first + "=" + p.second);
+    return all;
+}
+inline std::vector<const char *> pointers(const std::vector<std::string> &strings)
+{
+    std::vector<const char *> all;
+    for (const std::string &s : strings)
+        all.push_back(s.c_str());
+    all.push_back(nullptr);
+    return all;
+}
+
+// An operation done by a library, see XvSigFilter.h:
+//     xvsig::Filter filter("denoise", "opencv", {{"strength", "0.6"}});
+//     filter.process(src, dst);
+class Filter {
+public:
+    explicit Filter(const std::string &operation, const std::string &library = "", const Params &params = {})
+    {
+        const std::vector<std::string> strings = joined(params);
+        XvSigFilter *filter = nullptr;
+        check(xvSigFilterCreate(operation.c_str(), library.empty() ? nullptr : library.c_str(), pointers(strings).data(), &filter));
+        m_filter.reset(filter);
+    }
+    XvSigFilter *get() const { return m_filter.get(); }
+    void set(const std::string &name, const std::string &value) { check(xvSigFilterSet(m_filter.get(), name.c_str(), value.c_str())); }
+    std::string library() const
+    {
+        const char *name = xvSigFilterLibrary(m_filter.get());
+        return name ? name : "";
+    }
+
+    // For filters that return one picture for each one
+    void process(const XvSigFrame &src, const XvSigFrame &dst)
+    {
+        if (tryProcess(src, dst) == XVSIG_AGAIN)
+            throw std::logic_error("this filter needs more pictures: use tryProcess() and next()");
+    }
+    // For all others: XVSIG_OK if there is a result, or XVSIG_AGAIN
+    XvSigResult tryProcess(const XvSigFrame &src, const XvSigFrame &dst) { return checked(xvSigFilterVideo(m_filter.get(), &src, nullptr, &dst)); }
+    XvSigResult next(const XvSigFrame &dst) { return checked(xvSigFilterNext(m_filter.get(), &dst)); }
+    void end() { check(xvSigFilterEnd(m_filter.get())); }
+
+    // Values: compare() and then value("vmaf")
+    void compare(const XvSigFrame &picture, const XvSigFrame &reference) { checked(xvSigFilterVideo(m_filter.get(), &picture, &reference, nullptr)); }
+    double value(const char *name) const
+    {
+        double v = 0;
+        check(xvSigFilterValue(m_filter.get(), name, &v));
+        return v;
+    }
+
+    void setOutput(const XvSigAudioFormat &out)
+    {
+        check(xvSigFilterSetOutput(m_filter.get(), &out));
+    }
+    void audio(const XvSigAudioFormat &format, const void *const *data, int frames, const void *const *reference = nullptr)
+    {
+        check(xvSigFilterAudio(m_filter.get(), &format, data, frames, reference));
+    }
+    int available() const { return xvSigFilterAvailable(m_filter.get()); }
+    int read(void *const *out, int capacity)
+    {
+        int32_t frames = 0;
+        check(xvSigFilterRead(m_filter.get(), out, capacity, &frames));
+        return frames;
+    }
+    // Everything that is ready, if the format of the output is XVSIG_SAMPLE_F32
+    std::vector<float> read(int channels)
+    {
+        std::vector<float> samples(size_t(available() * channels));
+        void *data = samples.data();
+        read(&data, available());
+        return samples;
+    }
+
+private:
+    static XvSigResult checked(XvSigResult result)
+    {
+        if (result < 0)
+            throw Error(result);
+        return result;
+    }
+    Handle<XvSigFilter, xvSigFilterDestroy> m_filter;
+};
+
+// library empty: the first one that can read the file
+inline Frame decode(const std::vector<uint8_t> &file, const std::string &library = "", int32_t format = XVSIG_PIX_NONE)
+{
+    Frame frame;
+    frame->format = format;
+    check(xvSigImageDecode(library.empty() ? nullptr : library.c_str(), file.data(), file.size(), frame.operator->()));
+    return frame;
+}
+
+inline std::vector<uint8_t> encode(const XvSigFrame &frame, const std::string &type, const std::string &library = "", const Params &params = {})
+{
+    const std::vector<std::string> strings = joined(params);
+    void *data = nullptr;
+    size_t size = 0;
+    check(xvSigImageEncode(library.empty() ? nullptr : library.c_str(), type.c_str(), pointers(strings).data(), &frame, &data, &size));
+    const std::unique_ptr<void, Deleter<xvSigFree>> owner(data);
+    const auto *bytes = static_cast<const uint8_t *>(data);
+    return std::vector<uint8_t>(bytes, bytes + size);
+}
 
 } // namespace xvsig

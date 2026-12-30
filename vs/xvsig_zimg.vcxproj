@@ -1,0 +1,129 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{007C00C2-C7B1-54A3-9F7D-382C0795C210}</ProjectGuid>
+    <RootNamespace>xvsig_zimg</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Library</XvKind>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <PreprocessorDefinitions>ZIMG_X86;ZIMG_X86_AVX512;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)third_party\zimg\src\zimg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\third_party\zimg\src\zimg\api\zimg.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\colorspace.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\colorspace_param.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\gamma.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\graph.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\matrix3.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\operation.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\operation_impl.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\gamma_constants_avx512.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_avx.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_avx2.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_avx512.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_sse.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_sse2.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_x86.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\cpuinfo.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\libm_wrapper.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\matrix.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\x86\cpuinfo_x86.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\x86\x86util.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\blue.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\depth.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\depth_convert.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\dither.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\quantize.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_avx2.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_avx512.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_sse2.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_x86.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_avx2.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_avx512.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_sse2.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_x86.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\error_diffusion_avx2.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\error_diffusion_sse2.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\f16c_ivb.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\f16c_sse2.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\basic_filter.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\filtergraph.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\graphbuilder.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\graphnode.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\filter.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\resize.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\resize_impl.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx2.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx512.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx512_vnni.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_sse.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_sse2.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_x86.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\unresize\bilinear.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\unresize\unresize.cpp" />
+    <ClCompile Include="..\third_party\zimg\src\zimg\unresize\unresize_impl.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

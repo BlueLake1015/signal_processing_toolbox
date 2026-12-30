@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{2AB8A834-C881-567A-92E4-1EAD3E1E0D20}</ProjectGuid>
+    <RootNamespace>XvSignal</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Core</XvKind>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <WarningLevel>Level4</WarningLevel>
+      <ConformanceMode>true</ConformanceMode>
+      <BigObj>true</BigObj>
+      <DisableSpecificWarnings>4324;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <PreprocessorDefinitions>CMS_NO_REGISTER_KEYWORD;HWY_DISABLED_TARGETS=(HWY_ALL_SVE|HWY_SSSE3|HWY_AVX3_DL|HWY_AVX3_ZEN4|HWY_AVX3_SPR|HWY_AVX10_2|HWY_NEON_BF16);HWY_STATIC_DEFINE;NOMINMAX;PFFFT_STATIC_DEFINE;XVSIG_BUILD;XVSIG_VERSION="2.0.0";_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)include;$(XvRoot)src;$(XvRoot)third_party\zimg\src\zimg\api;$(XvRoot)third_party\libyuv\include;$(XvRoot)third_party\lcms2\include;$(XvRoot)third_party\libsamplerate\include;$(XvRoot)third_party\speexdsp\include;$(XvRoot)third_party\config\speex;$(XvRoot)third_party\libebur128\ebur128;$(XvRoot)third_party\pffft\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /external:I "$(XvRoot)third_party\highway" /external:I "$(XvRoot)third_party\signalsmith-stretch\include" /external:I "$(XvRoot)third_party\signalsmith-linear\include" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\include\XvSignal\XvSigAudio.h" />
+    <ClInclude Include="..\include\XvSignal\XvSigCommon.h" />
+    <ClInclude Include="..\include\XvSignal\XvSigFilter.h" />
+    <ClInclude Include="..\include\XvSignal\XvSigImage.h" />
+    <ClInclude Include="..\include\XvSignal\XvSignal.h" />
+    <ClInclude Include="..\include\XvSignal\XvSignal.hpp" />
+    <ClInclude Include="..\include\XvSignal\XvSigPlugin.h" />
+    <ClInclude Include="..\include\XvSignal\XvSigPlugin.hpp" />
+    <ClInclude Include="..\include\XvSignal\XvSigVideo.h" />
+    <ClInclude Include="..\src\common\AlignedBuffer.h" />
+    <ClInclude Include="..\src\common\Error.h" />
+    <ClInclude Include="..\src\common\ThreadPool.h" />
+    <ClInclude Include="..\src\filter\Registry.h" />
+    <ClInclude Include="..\src\video\Color.h" />
+    <ClInclude Include="..\src\video\FastPath.h" />
+    <ClInclude Include="..\src\video\Format.h" />
+    <ClInclude Include="..\src\video\Kernels.h" />
+    <ClInclude Include="..\src\video\Lut3D.h" />
+    <ClInclude Include="..\src\video\RowAccess.h" />
+    <ClInclude Include="..\src\video\ZimgPass.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\audio\Converter.cpp" />
+    <ClCompile Include="..\src\audio\Eq.cpp" />
+    <ClCompile Include="..\src\audio\Limiter.cpp" />
+    <ClCompile Include="..\src\audio\Loudness.cpp" />
+    <ClCompile Include="..\src\audio\Stretch.cpp" />
+    <ClCompile Include="..\src\audio\Voice.cpp" />
+    <ClCompile Include="..\src\common\Common.cpp" />
+    <ClCompile Include="..\src\common\ThreadPool.cpp" />
+    <ClCompile Include="..\src\filter\Builtin.cpp" />
+    <ClCompile Include="..\src\filter\Filter.cpp" />
+    <ClCompile Include="..\src\filter\Registry.cpp" />
+    <ClCompile Include="..\src\image\Blend.cpp" />
+    <ClCompile Include="..\src\image\Icc.cpp" />
+    <ClCompile Include="..\src\image\Rotate.cpp" />
+    <ClCompile Include="..\src\video\Color.cpp" />
+    <ClCompile Include="..\src\video\Compare.cpp" />
+    <ClCompile Include="..\src\video\FastPath.cpp" />
+    <ClCompile Include="..\src\video\Format.cpp" />
+    <ClCompile Include="..\src\video\Kernels.cpp" />
+    <ClCompile Include="..\src\video\Lut3D.cpp" />
+    <ClCompile Include="..\src\video\RowAccess.cpp" />
+    <ClCompile Include="..\src\video\Video.cpp" />
+    <ClCompile Include="..\src\video\ZimgPass.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="XvSignal.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="xvsig_ebur128.vcxproj">
+      <Project>{340AE9D3-3DE9-5D5C-AB26-D8C637BABC7B}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_hwy.vcxproj">
+      <Project>{A75A6A19-E996-57E7-89E4-70D9D22DABFA}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_lcms2.vcxproj">
+      <Project>{341D6111-E55C-58CF-9EC0-C1A0E9303D83}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_pffft.vcxproj">
+      <Project>{E35243AB-49C1-548B-BB2B-9CEC3C515B74}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_samplerate.vcxproj">
+      <Project>{57D6CCD3-6CFE-5C16-9EAC-2DDDF0D9E516}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_speexdsp.vcxproj">
+      <Project>{5CE44649-3ADB-5F0C-8D98-E262F5F15A13}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_yuv.vcxproj">
+      <Project>{6300932D-CF09-5ABB-8C1D-3DBFBC41D9D1}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_zimg.vcxproj">
+      <Project>{007C00C2-C7B1-54A3-9F7D-382C0795C210}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

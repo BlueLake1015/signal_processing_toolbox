@@ -1,0 +1,202 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="api">
+      <UniqueIdentifier>{89a8262e-ed79-50a0-9125-f4815b9a7ca3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="colorspace">
+      <UniqueIdentifier>{7327069a-6604-5c3a-95ea-ecde76ab2aff}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="colorspace\x86">
+      <UniqueIdentifier>{8e943f22-a804-540b-bd10-c96ab858c8ad}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="common">
+      <UniqueIdentifier>{d936beea-195c-5f9e-8253-0d7e9254971a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="common\x86">
+      <UniqueIdentifier>{62534760-d998-541c-bc3a-86255195b342}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="depth">
+      <UniqueIdentifier>{d87b3abc-b903-5edd-ada2-47ce372d3bd7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="depth\x86">
+      <UniqueIdentifier>{c54345ae-e586-5d37-9bbd-9e3cfa43d29f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="graph">
+      <UniqueIdentifier>{bb383ebc-4742-5826-9f07-856edc4ec310}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="resize">
+      <UniqueIdentifier>{f54f91a7-7009-535c-8dad-e41893db8b39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="resize\x86">
+      <UniqueIdentifier>{da17cc3e-eddd-5763-9304-b6f844732477}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unresize">
+      <UniqueIdentifier>{4a4eb9ed-ea53-5621-b891-8be38a3fc9a8}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\third_party\zimg\src\zimg\api\zimg.cpp">
+      <Filter>api</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\colorspace.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\colorspace_param.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\gamma.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\graph.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\matrix3.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\operation.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\operation_impl.cpp">
+      <Filter>colorspace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\gamma_constants_avx512.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_avx.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_avx2.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_avx512.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_sse.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_sse2.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\colorspace\x86\operation_impl_x86.cpp">
+      <Filter>colorspace\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\cpuinfo.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\libm_wrapper.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\matrix.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\x86\cpuinfo_x86.cpp">
+      <Filter>common\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\common\x86\x86util.cpp">
+      <Filter>common\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\blue.cpp">
+      <Filter>depth</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\depth.cpp">
+      <Filter>depth</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\depth_convert.cpp">
+      <Filter>depth</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\dither.cpp">
+      <Filter>depth</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\quantize.cpp">
+      <Filter>depth</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_avx2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_avx512.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_sse2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\depth_convert_x86.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_avx2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_avx512.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_sse2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\dither_x86.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\error_diffusion_avx2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\error_diffusion_sse2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\f16c_ivb.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\depth\x86\f16c_sse2.cpp">
+      <Filter>depth\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\basic_filter.cpp">
+      <Filter>graph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\filtergraph.cpp">
+      <Filter>graph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\graphbuilder.cpp">
+      <Filter>graph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\graph\graphnode.cpp">
+      <Filter>graph</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\filter.cpp">
+      <Filter>resize</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\resize.cpp">
+      <Filter>resize</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\resize_impl.cpp">
+      <Filter>resize</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx2.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx512.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_avx512_vnni.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_sse.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_sse2.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\resize\x86\resize_impl_x86.cpp">
+      <Filter>resize\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\unresize\bilinear.cpp">
+      <Filter>unresize</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\unresize\unresize.cpp">
+      <Filter>unresize</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zimg\src\zimg\unresize\unresize_impl.cpp">
+      <Filter>unresize</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

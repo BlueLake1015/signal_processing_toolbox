@@ -177,7 +177,8 @@ git submodule update --init --depth 1
 | | Libraries for the plugins, once | XvSignal | Result |
 |---|---|---|---|
 | Linux | `scripts/get_libraries.sh` | `cmake --preset release && cmake --build --preset release && ctest --preset release -j 8` | `build/bin` |
-| Windows | `powershell -ExecutionPolicy Bypass -File scripts\get_libraries.ps1` | `scripts\build_windows.bat vs2022` or `vs2026` | `dist\windows-x64-vs2022` |
+| Windows, Visual Studio | `powershell -ExecutionPolicy Bypass -File scripts\get_libraries.ps1` | open `XvSignal_vs2022.sln` or `XvSignal_vs2026.sln` | `out\vs2022\Release` |
+| Windows, CMake | the same | `scripts\build_windows.bat vs2022` or `vs2026` | `dist\windows-x64-vs2022` |
 | Windows, from Linux | the same | `scripts/build_windows_remote.sh -- -i <key> <user>@<host>` | both, in `dist` |
 | libplacebo, WebRTC, VMAF and DeepFilterNet for Windows, before the others | `scripts/get_libraries.sh x64-mingw`, on Linux | `scripts/build_mingw_plugins.sh`, on Linux | `dist/windows-mingw-plugins`, which the Windows build includes |
 | Android | `ANDROID_HOME=<sdk> scripts/get_libraries.sh arm64-android` | `ANDROID_HOME=<sdk> scripts/build_android.sh` | `dist/android/*.aar` |
@@ -187,9 +188,29 @@ and the plugins that need no other library are built. `-DXVSIG_GPL=ON` adds the 
 `-DXVSIG_PLUGINS="ffmpeg;opencv"` builds only some.
 
 Linux needs GCC or Clang, CMake 3.21, Ninja, Meson, NASM, autotools and pkg-config; Windows only Visual
-Studio with C++, or open the folder in Visual Studio, which reads `CMakePresets.json`. The preset `debug` finds errors with
+Studio with C++. The preset `debug` finds errors with
 memory and undefined behaviour. The programs in `build-android/<abi>/bin` can be copied to a
 device with `adb push` and started there.
+
+### The solutions for Visual Studio
+
+`XvSignal_vs2022.sln` and `XvSignal_vs2026.sln` need neither CMake nor Python nor an extension. Both use the
+projects in `vs`, with the compiler of the Visual Studio that opens them. The output folder has the programs,
+`XvSignal.dll` and the plugins in `xvsignal`, and runs as it is. F5 starts `XvSignalTool list`.
+
+- **A plugin whose library is missing** is left out with a message. Without `get_libraries.ps1` five plugins remain.
+- **Plugins under the GPL** are in a folder of their own in the solution and only built on request: right click,
+  Build. `vs\xvsig_znedi3.vcxproj` also needs `git submodule update --init graphengine` in
+  `plugins/third_party/znedi3`.
+- **Debug** is for the code of XvSignal and its plugins. The libraries stay optimized, and all of it uses the
+  release version of the C++ library, because the prebuilt libraries do.
+- `scripts\build_windows.bat vs2022 solution` builds the solution in the command line and runs the tests;
+  `scripts/build_windows_remote.sh -s` does it from Linux, for both versions.
+
+The projects are written by `scripts/make_vs_projects.py`, from what CMake would do. Run it after adding or
+removing a source file or changing a `CMakeLists.txt`, on Windows or from Linux with
+`scripts/build_windows_remote.sh -p`; the test `vs_projects` notices missing files. Common settings are in
+`vs/XvSignal.props`, which is edited by hand.
 
 ## Speed
 

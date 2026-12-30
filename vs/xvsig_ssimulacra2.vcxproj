@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{D03B4AF7-79EC-5CB3-AFA0-43EAD970E547}</ProjectGuid>
+    <RootNamespace>xvsig_ssimulacra2</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Plugin</XvKind>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <WarningLevel>Level3</WarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+      <ConformanceMode>true</ConformanceMode>
+      <BigObj>true</BigObj>
+      <PreprocessorDefinitions>CMS_NO_REGISTER_KEYWORD;HWY_DISABLED_TARGETS=(HWY_ALL_SVE|HWY_SSSE3|HWY_AVX3_DL|HWY_AVX3_ZEN4|HWY_AVX3_SPR|HWY_AVX10_2|HWY_NEON_BF16);HWY_STATIC_DEFINE;JPEGXL_ENABLE_SKCMS=0;JXL_INTERNAL_LIBRARY_BUILD;JXL_STATIC_DEFINE;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)include;$(XvRoot)plugins\third_party\ssimulacra2\src;$(XvRoot)plugins\third_party\ssimulacra2\src\lib\include;$(XvRoot)plugins\config;$(XvRoot)third_party\lcms2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /external:I "$(XvRoot)third_party\highway" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\src\ssimulacra2.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="xvlib_ssimulacra2.vcxproj">
+      <Project>{D3D8F61E-C4C2-5064-81E5-22E1D10A78C0}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_hwy.vcxproj">
+      <Project>{A75A6A19-E996-57E7-89E4-70D9D22DABFA}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_lcms2.vcxproj">
+      <Project>{341D6111-E55C-58CF-9EC0-C1A0E9303D83}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

@@ -1,0 +1,70 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="graphengine">
+      <UniqueIdentifier>{b0c0a42b-d28f-5034-bac3-fef01e281688}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="graphengine\graphengine">
+      <UniqueIdentifier>{0d64787b-bf70-583f-8cc5-be63b6a087be}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="graphengine\graphengine\x86">
+      <UniqueIdentifier>{d62549f5-9743-50a0-bbc1-770cf287ad49}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="znedi3">
+      <UniqueIdentifier>{64d75aa7-bc84-5a10-827e-a76bd7260602}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="znedi3\x86">
+      <UniqueIdentifier>{d9ff8081-c1b3-5673-a79d-0be448a3287e}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\cpuinfo.cpp">
+      <Filter>graphengine\graphengine</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\graph.cpp">
+      <Filter>graphengine\graphengine</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\node.cpp">
+      <Filter>graphengine\graphengine</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\x86\cpuinfo_x86.cpp">
+      <Filter>graphengine\graphengine\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\kernel.cpp">
+      <Filter>znedi3</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\weights.cpp">
+      <Filter>znedi3</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\cpuinfo_x86.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_avx.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_avx2.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_avx512.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_f16c.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_sse.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_sse2.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_x86.cpp">
+      <Filter>znedi3\x86</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\znedi3.cpp">
+      <Filter>znedi3</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\znedi3_impl.cpp">
+      <Filter>znedi3</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

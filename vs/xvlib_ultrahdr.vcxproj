@@ -1,0 +1,98 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{932DB21C-7CE5-55C3-8391-9C2E7D23098E}</ProjectGuid>
+    <RootNamespace>xvlib_ultrahdr</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Library</XvKind>
+    <XvMissing Condition="!Exists('..\deps\installed-x64-windows\x64-windows-xv\include')">true</XvMissing>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <ConfigurationType Condition="'$(XvMissing)'=='true'">Utility</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <BigObj>true</BigObj>
+      <PreprocessorDefinitions>NOMINMAX;UHDR_WRITE_ISO;UHDR_WRITE_XMP;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)plugins\third_party\libultrahdr;$(XvRoot)plugins\third_party\libultrahdr\lib\include;$(XvRoot)plugins\third_party\libultrahdr\third_party\image_io\includes;$(XvRoot)plugins\third_party\libultrahdr\third_party\image_io\src\modp_b64;$(XvRoot)plugins\third_party\libultrahdr\third_party\image_io\src\modp_b64\modp_b64;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /external:I "$(XvLibraries)include" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\agtm.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\editorhelper.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\gainmapmath.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\gainmapmetadata.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\icc.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegdecoderhelper.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegencoderhelper.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegr.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegrutils.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\multipictureformat.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\ultrahdr_api.cpp" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\byte_buffer.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\byte_pointer_data_destination.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_context.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_line_map.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_range_tracking_destination.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_scanner.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_segment.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_segment_data_source.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\istream_ref_data_source.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\message_handler.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\message_writer.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\ostream_ref_data_destination.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\string_ref_data_source.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\extras\base64_decoder_data_destination.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\gcontainer\gcontainer.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_image_extractor.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_info_builder.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_marker.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_scanner.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_segment.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_segment_builder.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_segment_lister.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_xmp_data_extractor.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_xmp_info.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_xmp_info_builder.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\modp_b64\modp_b64.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\utils\file_utils.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_attribute_rule.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_cdata_and_comment_rules.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_element_rules.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_handler.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_pi_rule.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_reader.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_rule.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_token_context.cc" />
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_writer.cc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

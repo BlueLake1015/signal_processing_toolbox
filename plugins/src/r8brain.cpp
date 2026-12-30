@@ -38,7 +38,8 @@ private:
         double *result = nullptr;
         const int made = m_resampler->process(m_buffer.data(), n, result);
         const int wanted = int(std::min<long long>(made, std::llround(m_expected) - m_made)); // the resampler may be ahead by rounding
-        std::vector<float> out(result, result + std::max(wanted, 0));
+        std::vector<float> out(size_t(std::max(wanted, 0)));
+        std::transform(result, result + out.size(), out.begin(), [](double v) { return float(v); });
         const float *planes[1] = {out.data()};
         samples(planes, int(out.size()));
         m_made += (long long)out.size();

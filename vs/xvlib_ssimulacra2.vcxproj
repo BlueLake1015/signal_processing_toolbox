@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{D3D8F61E-C4C2-5064-81E5-22E1D10A78C0}</ProjectGuid>
+    <RootNamespace>xvlib_ssimulacra2</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Library</XvKind>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <BigObj>true</BigObj>
+      <PreprocessorDefinitions>CMS_NO_REGISTER_KEYWORD;HWY_DISABLED_TARGETS=(HWY_ALL_SVE|HWY_SSSE3|HWY_AVX3_DL|HWY_AVX3_ZEN4|HWY_AVX3_SPR|HWY_AVX10_2|HWY_NEON_BF16);HWY_STATIC_DEFINE;JPEGXL_ENABLE_SKCMS=0;JXL_INTERNAL_LIBRARY_BUILD;JXL_STATIC_DEFINE;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)plugins\third_party\ssimulacra2\src;$(XvRoot)plugins\third_party\ssimulacra2\src\lib\include;$(XvRoot)plugins\config;$(XvRoot)third_party\lcms2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /external:I "$(XvRoot)third_party\highway" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\alpha.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\aux_out.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\cache_aligned.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\data_parallel.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\padded_bytes.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\random.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\color_encoding_internal.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\color_management.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\dec_external_image.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_bit_writer.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_color_management.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_external_image.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_image_bundle.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_xyb.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\fields.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\gauss_blur.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\headers.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\image.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\image_bundle.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\image_metadata.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\luminance.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\memory_manager_internal.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\opsin_params.cc" />
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\ssimulacra2.cc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

@@ -1,0 +1,184 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="lib">
+      <UniqueIdentifier>{b69ecacb-2abf-5be8-b299-c132e514154d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\src">
+      <UniqueIdentifier>{45d1a462-5c63-59c1-92ee-9a0c310f6c61}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party">
+      <UniqueIdentifier>{3bc9c821-42ce-5674-9a59-7711e43329c3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io">
+      <UniqueIdentifier>{8cd163b7-303c-5e9a-a620-6e37cb3cd4ee}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src">
+      <UniqueIdentifier>{f9fdc0cb-07dd-5c56-9164-298d8e4e8d93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\base">
+      <UniqueIdentifier>{2b067431-ea56-56de-b07c-cb400af44223}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\extras">
+      <UniqueIdentifier>{a728abed-72c7-5ac6-94c4-1cd7edb58465}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\gcontainer">
+      <UniqueIdentifier>{697cb258-e7b3-59b9-b5d0-5358181cef6b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\jpeg">
+      <UniqueIdentifier>{256c27c3-9ac1-5318-b7db-4510f17237ad}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\modp_b64">
+      <UniqueIdentifier>{99092822-e4d6-5ba1-8df8-28d57a6a6a45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\utils">
+      <UniqueIdentifier>{b14267ff-159f-5981-8b3b-24e1b3d2e74f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third_party\image_io\src\xml">
+      <UniqueIdentifier>{eb0da5d2-4bbe-5148-a09d-3718fd80b280}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\agtm.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\editorhelper.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\gainmapmath.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\gainmapmetadata.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\icc.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegdecoderhelper.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegencoderhelper.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegr.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\jpegrutils.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\multipictureformat.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\lib\src\ultrahdr_api.cpp">
+      <Filter>lib\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\byte_buffer.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\byte_pointer_data_destination.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_context.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_line_map.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_range_tracking_destination.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_scanner.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_segment.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\data_segment_data_source.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\istream_ref_data_source.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\message_handler.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\message_writer.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\ostream_ref_data_destination.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\base\string_ref_data_source.cc">
+      <Filter>third_party\image_io\src\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\extras\base64_decoder_data_destination.cc">
+      <Filter>third_party\image_io\src\extras</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\gcontainer\gcontainer.cc">
+      <Filter>third_party\image_io\src\gcontainer</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_image_extractor.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_info_builder.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_marker.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_scanner.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_segment.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_segment_builder.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_segment_lister.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_xmp_data_extractor.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_xmp_info.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\jpeg\jpeg_xmp_info_builder.cc">
+      <Filter>third_party\image_io\src\jpeg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\modp_b64\modp_b64.cc">
+      <Filter>third_party\image_io\src\modp_b64</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\utils\file_utils.cc">
+      <Filter>third_party\image_io\src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_attribute_rule.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_cdata_and_comment_rules.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_element_rules.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_handler.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_pi_rule.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_reader.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_rule.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_token_context.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\libultrahdr\third_party\image_io\src\xml\xml_writer.cc">
+      <Filter>third_party\image_io\src\xml</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{E502C4C1-8A5B-56D0-996B-7FC967B85007}</ProjectGuid>
+    <RootNamespace>xvlib_daisysp</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Library</XvKind>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <BigObj>true</BigObj>
+      <PreprocessorDefinitions>NOMINMAX;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)plugins\third_party\daisysp\Source;$(XvRoot)plugins\third_party\daisysp\Source\Control;$(XvRoot)plugins\third_party\daisysp\Source\Drums;$(XvRoot)plugins\third_party\daisysp\Source\Dynamics;$(XvRoot)plugins\third_party\daisysp\Source\Effects;$(XvRoot)plugins\third_party\daisysp\Source\Filters;$(XvRoot)plugins\third_party\daisysp\Source\Noise;$(XvRoot)plugins\third_party\daisysp\Source\PhysicalModeling;$(XvRoot)plugins\third_party\daisysp\Source\Sampling;$(XvRoot)plugins\third_party\daisysp\Source\Synthesis;$(XvRoot)plugins\third_party\daisysp\Source\Utility;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Control\adenv.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Control\adsr.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Control\phasor.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Drums\analogbassdrum.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Drums\analogsnaredrum.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Drums\hihat.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Drums\synthbassdrum.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Drums\synthsnaredrum.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Dynamics\crossfade.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Dynamics\limiter.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\autowah.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\chorus.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\decimator.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\flanger.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\overdrive.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\phaser.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\sampleratereducer.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\tremolo.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Effects\wavefolder.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Filters\soap.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Filters\svf.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Noise\clockednoise.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Noise\grainlet.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Noise\particle.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\PhysicalModeling\drip.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\PhysicalModeling\KarplusString.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\PhysicalModeling\modalvoice.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\PhysicalModeling\resonator.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\PhysicalModeling\stringvoice.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Sampling\granularplayer.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\fm2.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\formantosc.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\oscillator.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\oscillatorbank.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\variablesawosc.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\variableshapeosc.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\vosim.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Synthesis\zoscillator.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Utility\dcblock.cpp" />
+    <ClCompile Include="..\plugins\third_party\daisysp\Source\Utility\metro.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

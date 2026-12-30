@@ -45,3 +45,9 @@ add_executable(test_threads test_threads.cpp)
 target_link_libraries(test_threads PRIVATE XvSignal Threads::Threads)
 add_test(NAME threads COMMAND test_threads)
 set_tests_properties(threads PROPERTIES TIMEOUT 300)
+
+# Has scripts/make_vs_projects.py been run after adding or removing a source file?
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_FOUND AND NOT CMAKE_CROSSCOMPILING)
+  add_test(NAME vs_projects COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/scripts/make_vs_projects.py" --check)
+endif()

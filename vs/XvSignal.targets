@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Visual Studio does not do itself: helpful messages, and the plugins that come from Linux -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Target Name="XvCheckSubmodules" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(XvRoot)third_party\zimg\src') Or !Exists('$(XvRoot)plugins\third_party\sonic\sonic.c')"
+           Text="The submodules are missing. Run: git submodule update --init --depth 1" />
+  </Target>
+
+  <!-- A plugin without its library is left out, so that the solution can always be built -->
+  <Target Name="XvLeftOut" BeforeTargets="PrepareForBuild" Condition="'$(XvMissing)'=='true'">
+    <Message Importance="high" Text="$(ProjectName) is left out: its library is missing. scripts\get_libraries.ps1 builds it." />
+  </Target>
+
+  <!-- libplacebo, WebRTC, VMAF and DeepFilterNet, see scripts/build_mingw_plugins.sh -->
+  <Target Name="XvAddPlugins" AfterTargets="Build" Condition="'$(ProjectName)'=='XvSignal' And Exists('$(XvRoot)dist\windows-mingw-plugins')">
+    <ItemGroup>
+      <XvPlugin Include="$(XvRoot)dist\windows-mingw-plugins\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(XvPlugin)" DestinationFiles="@(XvPlugin->'$(OutDir)xvsignal\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -3,6 +3,7 @@
 #define PIC_DISABLE_OPENGL
 #define PIC_DISABLE_QT
 #define PIC_DISABLE_EIGEN
+#define PIC_STB_DISABLE // it reads and writes no files
 #include <util/std_util.hpp>
 namespace pic {
 template <>

@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{704A7EE1-747E-50EE-BDF1-EF6E240704C9}</ProjectGuid>
+    <RootNamespace>xvlib_rnnoise</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Library</XvKind>
+    <XvMissing Condition="!Exists('..\deps\rnnoise\src\rnnoise_data.c')">true</XvMissing>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <ConfigurationType Condition="'$(XvMissing)'=='true'">Utility</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <BigObj>true</BigObj>
+      <PreprocessorDefinitions>NOMINMAX;RNNOISE_BUILD;USE_ALLOCA;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)plugins\third_party\rnnoise\include;$(XvRoot)plugins\third_party\rnnoise\src;$(XvRoot)deps\rnnoise\src;$(XvRoot)plugins\config\rnnoise;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\deps\rnnoise\src\rnnoise_data.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\celt_lpc.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\denoise.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\kiss_fft.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\nnet.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\nnet_default.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\parse_lpcnet_weights.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\pitch.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\rnn.c" />
+    <ClCompile Include="..\plugins\third_party\rnnoise\src\rnnoise_tables.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

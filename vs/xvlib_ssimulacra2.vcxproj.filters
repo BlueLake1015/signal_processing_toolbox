@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="lib">
+      <UniqueIdentifier>{520fbe15-b301-56a0-bc81-570b7c307aad}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\jxl">
+      <UniqueIdentifier>{3144a582-c51f-5b28-a6e4-fe91e0ed067a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\jxl\base">
+      <UniqueIdentifier>{9bda2945-d38f-5fb1-986a-436a659bde45}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\alpha.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\aux_out.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\cache_aligned.cc">
+      <Filter>lib\jxl\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\data_parallel.cc">
+      <Filter>lib\jxl\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\padded_bytes.cc">
+      <Filter>lib\jxl\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\base\random.cc">
+      <Filter>lib\jxl\base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\color_encoding_internal.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\color_management.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\dec_external_image.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_bit_writer.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_color_management.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_external_image.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_image_bundle.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\enc_xyb.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\fields.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\gauss_blur.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\headers.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\image.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\image_bundle.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\image_metadata.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\luminance.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\memory_manager_internal.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\lib\jxl\opsin_params.cc">
+      <Filter>lib\jxl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\ssimulacra2\src\ssimulacra2.cc" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make_vs_projects.py -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{03396EC9-94E8-5772-88AF-090D38D14EAF}</ProjectGuid>
+    <RootNamespace>xvlib_znedi3</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <XvKind>Library</XvKind>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <!-- The toolset of the Visual Studio that opens the project: v143 in 2022, v145 in 2026 -->
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="XvSignal.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <BigObj>true</BigObj>
+      <PreprocessorDefinitions>GRAPHENGINE_IMPL_NAMESPACE=znedi3;NOMINMAX;ZNEDI3_X86;ZNEDI3_X86_AVX512;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(XvRoot)plugins\third_party\znedi3\znedi3;$(XvRoot)plugins\third_party\znedi3\graphengine\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\cpuinfo.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\graph.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\node.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\graphengine\graphengine\x86\cpuinfo_x86.cpp">
+      <ObjectFileName>$(IntDir)graphengine\x86\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\kernel.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\weights.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\cpuinfo_x86.cpp">
+      <ObjectFileName>$(IntDir)znedi3\x86\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_avx.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_avx2.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_avx512.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions512</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_f16c.cpp">
+      <EnableEnhancedInstructionSet>AdvancedVectorExtensions</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_sse.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_sse2.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\x86\kernel_x86.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\znedi3.cpp" />
+    <ClCompile Include="..\plugins\third_party\znedi3\znedi3\znedi3_impl.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="XvSignal.targets" />
+</Project>

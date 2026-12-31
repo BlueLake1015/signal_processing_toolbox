@@ -69,6 +69,9 @@
     <ClInclude Include="..\src\video\Color.h">
       <Filter>src\video</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\video\ColorMap.h">
+      <Filter>src\video</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\video\FastPath.h">
       <Filter>src\video</Filter>
     </ClInclude>
@@ -81,7 +84,13 @@
     <ClInclude Include="..\src\video\Lut3D.h">
       <Filter>src\video</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\video\Planes.h">
+      <Filter>src\video</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\video\RowAccess.h">
+      <Filter>src\video</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\video\ToneMap.h">
       <Filter>src\video</Filter>
     </ClInclude>
     <ClInclude Include="..\src\video\ZimgPass.h">
@@ -132,6 +141,9 @@
     <ClCompile Include="..\src\video\Color.cpp">
       <Filter>src\video</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\video\ColorMap.cpp">
+      <Filter>src\video</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\video\Compare.cpp">
       <Filter>src\video</Filter>
     </ClCompile>
@@ -148,6 +160,9 @@
       <Filter>src\video</Filter>
     </ClCompile>
     <ClCompile Include="..\src\video\RowAccess.cpp">
+      <Filter>src\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\video\ToneMap.cpp">
       <Filter>src\video</Filter>
     </ClCompile>
     <ClCompile Include="..\src\video\Video.cpp">

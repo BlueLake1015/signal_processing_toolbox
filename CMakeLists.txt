@@ -6,8 +6,12 @@ set(XVSIG_VCPKG "${CMAKE_CURRENT_SOURCE_DIR}/deps/vcpkg/scripts/buildsystems/vcp
 if(XVSIG_BUILD_PLUGINS AND EXISTS "${XVSIG_VCPKG}" AND NOT DEFINED PROJECT_NAME)
   if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(_platform arm64-android)
+  elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
+    set(_platform arm-android)
+  elseif(ANDROID_ABI STREQUAL "x86_64")
+    set(_platform x64-android)
   elseif(ANDROID_ABI)
-    set(_platform "${ANDROID_ABI}-android") # not prepared: no plugins that need libraries
+    set(_platform "${ANDROID_ABI}-android")
   elseif(CMAKE_TOOLCHAIN_FILE MATCHES "mingw")
     set(_platform x64-mingw)
   elseif(CMAKE_HOST_WIN32)
@@ -27,7 +31,7 @@ if(XVSIG_BUILD_PLUGINS AND EXISTS "${XVSIG_VCPKG}" AND NOT DEFINED PROJECT_NAME)
   endif()
 endif()
 
-project(XvSignal VERSION 2.0.0 LANGUAGES C CXX DESCRIPTION "Signal processing for video, images and audio")
+project(XvSignal VERSION 2.1.0 LANGUAGES C CXX DESCRIPTION "Signal processing for video, images and audio")
 
 option(XVSIG_SHARED "Build a shared library (off: static, for use with add_subdirectory)" ON)
 option(XVSIG_BUILD_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
@@ -104,6 +108,8 @@ target_sources(XvSignal PRIVATE
   src/image/Rotate.cpp
   src/video/Color.cpp
   src/video/Color.h
+  src/video/ColorMap.cpp
+  src/video/ColorMap.h
   src/video/Compare.cpp
   src/video/FastPath.cpp
   src/video/FastPath.h
@@ -113,8 +119,11 @@ target_sources(XvSignal PRIVATE
   src/video/Kernels.h
   src/video/Lut3D.cpp
   src/video/Lut3D.h
+  src/video/Planes.h
   src/video/RowAccess.cpp
   src/video/RowAccess.h
+  src/video/ToneMap.cpp
+  src/video/ToneMap.h
   src/video/Video.cpp
   src/video/ZimgPass.cpp
   src/video/ZimgPass.h)

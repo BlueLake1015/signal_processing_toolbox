@@ -32,10 +32,10 @@ const char *xvSigVersion(void)
 
 const char *xvSigBuildInfo(void)
 {
-    static thread_local char text[256];
+    static thread_local char text[320];
     std::snprintf(text, sizeof(text),
-                  "XvSignal " XVSIG_VERSION " (%s; zimg 3.0.6, libyuv, Highway 1.4.0, Little CMS 2.20, libsamplerate 0.2.2, "
-                  "SpeexDSP 1.2.1, libebur128 1.2.6, Signalsmith Stretch 1.4.0, pffft 1.3.2)",
+                  "XvSignal " XVSIG_VERSION " (%s; zimg 3.0.6, libyuv, Highway 1.4.0, Little CMS 2.20, libplacebo 7.387, "
+                  "libsamplerate 0.2.2, SpeexDSP 1.2.1, libebur128 1.2.6, Signalsmith Stretch 1.4.0 and DSP 1.7.3, pffft 1.3.2)",
                   xvsig::simdName());
     return text;
 }

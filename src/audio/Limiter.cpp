@@ -1,58 +1,37 @@
 #include "../common/Error.h"
 #include "XvSignal/XvSigAudio.h"
 
+#include <signalsmith-dsp/delay.h>
+#include <signalsmith-dsp/envelopes.h>
+
 #include <algorithm>
 #include <cmath>
 #include <memory>
-#include <vector>
 
 using namespace xvsig;
 
-// The gain that each sample needs is known 5 ms in advance. The lowest one within that time, averaged
-// over the same time, goes down in a smooth curve that arrives exactly when the peak does.
+// The limiter that the author of Signalsmith DSP describes, out of its parts. The gain that each sample
+// needs is known 5 ms in advance. The lowest one within that time, averaged over the same time, goes
+// down in a smooth curve that arrives exactly when the peak does.
 struct XvSigLimiter {
-    int channels = 0;
-    size_t length = 0; // of the look ahead, in frames
+    XvSigLimiter(int channelCount, int frames) : channels(channelCount), length(frames), lowest(frames), average(frames), delay(channelCount, frames + 1) { }
+
+    const int channels, length; // of the look ahead, in frames
     float ceiling = 1;
     double release = 0; // part of the way back to 1 in each frame
     double gain = 1, targetGain = 1, gainPace = 0;
-
-    std::vector<float> delay; // the last `length` frames
-    std::vector<double> window; // the gains that are averaged
-    double sum = 0;
     double held = 1; // lowest gain with slow recovery
-    // Lowest value of the last `length` gains: candidates in ascending order (monotonic queue)
-    std::vector<double> lowest;
-    std::vector<uint64_t> lowestAt;
-    size_t head = 0, count = 0;
-    uint64_t time = 0;
-    size_t position = 0;
+    signalsmith::envelopes::PeakHold<double> lowest; // of negative gains, because it finds the highest
+    signalsmith::envelopes::BoxFilter<double> average;
+    signalsmith::delay::MultiBuffer<float> delay;
 
     void reset()
     {
-        std::fill(delay.begin(), delay.end(), 0.f);
-        std::fill(window.begin(), window.end(), 1.0);
-        sum = double(length);
+        lowest.reset(-1);
+        average.reset(1);
+        delay.reset();
         held = 1;
-        head = count = position = 0;
-        time = 0;
         gain = targetGain;
-    }
-
-    double minimum(double value)
-    {
-        const size_t size = lowest.size();
-        while (count && lowest[(head + count - 1) % size] >= value)
-            --count;
-        lowest[(head + count) % size] = value;
-        lowestAt[(head + count) % size] = time;
-        ++count;
-        if (lowestAt[head] + length <= time) {
-            head = (head + 1) % size;
-            --count;
-        }
-        ++time;
-        return lowest[head];
     }
 };
 
@@ -66,16 +45,10 @@ XvSigResult xvSigLimiterCreate(int32_t sample_rate, int32_t channels, float ceil
     if (!(ceiling_db >= -60 && ceiling_db <= 0) || !(release_ms >= 0 && release_ms <= 10000))
         return fail(XVSIG_ERR_INVALID, "bad ceiling or release time");
     return guarded([&] {
-        auto l = std::make_unique<XvSigLimiter>();
-        l->channels = channels;
-        l->length = size_t(sample_rate / 200);
+        auto l = std::make_unique<XvSigLimiter>(channels, sample_rate / 200);
         l->ceiling = std::pow(10.f, ceiling_db / 20);
         l->release = 1 - std::exp(-1 / ((release_ms > 0 ? release_ms : 100) * 0.001 * sample_rate));
         l->gainPace = 1 - std::exp(-1 / (0.02 * sample_rate));
-        l->delay.resize(l->length * size_t(channels));
-        l->window.resize(l->length);
-        l->lowest.resize(l->length + 1);
-        l->lowestAt.resize(l->length + 1);
         l->reset();
         *limiter = l.release();
         return XVSIG_OK;
@@ -97,38 +70,28 @@ void xvSigLimiterProcess(XvSigLimiter *l, float *samples, int32_t frames)
 {
     if (!l || !samples)
         return;
-    const size_t channels = size_t(l->channels);
-    for (int32_t i = 0; i < frames; ++i, samples += channels) {
+    const int channels = l->channels;
+    for (int32_t i = 0; i < frames; ++i, samples += channels, ++l->delay) {
         l->gain += (l->targetGain - l->gain) * l->gainPace;
         float peak = 0;
-        for (size_t c = 0; c < channels; ++c) {
+        for (int c = 0; c < channels; ++c) {
             samples[c] = float(samples[c] * l->gain);
             peak = std::max(peak, std::abs(samples[c]));
         }
-        const double low = l->minimum(peak > l->ceiling ? double(l->ceiling) / peak : 1);
+        const double low = -l->lowest(peak > l->ceiling ? -double(l->ceiling) / peak : -1);
         l->held = std::min(low, l->held + (1 - l->held) * l->release);
-        double &oldest = l->window[l->position];
-        l->sum += l->held - oldest;
-        oldest = l->held;
-        const float gain = float(l->sum / double(l->length));
-        float *delayed = &l->delay[l->position * channels];
-        for (size_t c = 0; c < channels; ++c) {
-            const float v = std::clamp(delayed[c] * gain, -l->ceiling, l->ceiling); // against rounding errors
-            delayed[c] = samples[c];
-            samples[c] = v;
-        }
-        if (++l->position == l->length) {
-            l->position = 0;
-            l->sum = 0; // so that rounding errors do not add up
-            for (double g : l->window)
-                l->sum += g;
+        const float gain = float(l->average(l->held));
+        for (int c = 0; c < channels; ++c) {
+            auto channel = l->delay[c];
+            channel[0] = samples[c];
+            samples[c] = std::clamp(channel[-l->length] * gain, -l->ceiling, l->ceiling); // against rounding errors
         }
     }
 }
 
 int32_t xvSigLimiterLatency(const XvSigLimiter *limiter)
 {
-    return limiter ? int32_t(limiter->length) : 0;
+    return limiter ? limiter->length : 0;
 }
 
 void xvSigLimiterReset(XvSigLimiter *limiter)

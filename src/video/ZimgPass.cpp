@@ -1,5 +1,7 @@
 #include "ZimgPass.h"
 
+#include <hwy/targets.h>
+
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -123,7 +125,19 @@ const ZimgPass::Graph &ZimgPass::graph(int dstRows, int srcRows, double activeTo
     }
     params.dither_type = zimg_dither_type_e(m_settings.dither);
     params.nominal_peak_luminance = m_settings.sdrWhite;
-    params.allow_approximate_gamma = m_settings.fast;
+    // Tables instead of exact powers: ten times as fast, and off by less than 0.05% of the light. zimg would
+    // leave out the display curve of HLG with them.
+    params.allow_approximate_gamma = m_src.color.transfer != XVSIG_TRANSFER_HLG && m_dst.color.transfer != XVSIG_TRANSFER_HLG;
+#if HWY_ARCH_X86
+    // That is only true for the version for AVX2. zimg would use others that are off by up to 0.5%: tables for
+    // SSE2, also if gathering is slow, as with Zen 2, and short polynomials for AVX-512.
+    if (m_src.color.transfer != m_dst.color.transfer || m_src.color.primaries != m_dst.color.primaries) {
+        if (hwy::SupportedTargets() & HWY_AVX2)
+            params.cpu_type = ZIMG_CPU_X86_AVX2;
+        else
+            params.allow_approximate_gamma = 0;
+    }
+#endif
 
     auto result = std::make_unique<Graph>();
     result->graph.reset(zimg_filter_graph_build(&src, &dst, &params));

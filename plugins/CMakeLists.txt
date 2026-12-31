@@ -396,7 +396,7 @@ xvsig_plugin(gstreamer IF _gst_files LIBS ${_gst_files} INCLUDES ${_gst_include}
 
 # ---- the licences of everything that can be inside the plugins ----
 if(XVSIG_BUILT)
-  file(GLOB _texts "${_prefix}/share/*/copyright" "${_third}/*/LICENSE*" "${_third}/*/COPYING*" "${_third}/*/license*" "${_third}/*/gpl2.txt" "${_deps}/src/juce/LICENSE*" "${_deps}/src/faust/COPYING*"
+  file(GLOB _texts "${_prefix}/share/*/copyright" "${_third}/*/LICENSE*" "${_third}/*/COPYING*" "${_third}/*/license*" "${_third}/*/gpl2.txt" "${CMAKE_CURRENT_SOURCE_DIR}/config/*/LICENSE*" "${_deps}/src/juce/LICENSE*" "${_deps}/src/faust/COPYING*"
     "${_deps}/src/webrtc/subprojects/abseil-cpp-*/LICENSE" "${_deps}/src/deepfilter/LICENSE*" "${_deps}/src/vmaf/LICENSE*" "${_ort}/LICENSE" "${_ort}/ThirdPartyNotices.txt")
   foreach(_text ${_texts})
     get_filename_component(_folder "${_text}" DIRECTORY)

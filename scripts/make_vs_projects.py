@@ -115,7 +115,7 @@ class Settings:
                 self.xml["BigObj"] = "true"
             elif word == "-openmp":
                 self.xml["OpenMPSupport"] = "true"
-            elif word in ("/utf-8", "/Zc:lambda"):
+            elif word in ("/utf-8", "/Zc:lambda", "/experimental:c11atomics"):
                 self.options.append(word)
             elif not known.match(word):
                 raise SystemExit(f"unknown option {word}")

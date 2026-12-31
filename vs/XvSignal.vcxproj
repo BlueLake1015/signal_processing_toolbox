@@ -39,9 +39,9 @@
       <ConformanceMode>true</ConformanceMode>
       <BigObj>true</BigObj>
       <DisableSpecificWarnings>4324;%(DisableSpecificWarnings)</DisableSpecificWarnings>
-      <PreprocessorDefinitions>CMS_NO_REGISTER_KEYWORD;HWY_DISABLED_TARGETS=(HWY_ALL_SVE|HWY_SSSE3|HWY_AVX3_DL|HWY_AVX3_ZEN4|HWY_AVX3_SPR|HWY_AVX10_2|HWY_NEON_BF16);HWY_STATIC_DEFINE;NOMINMAX;PFFFT_STATIC_DEFINE;XVSIG_BUILD;XVSIG_VERSION="2.0.0";_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>CMS_NO_REGISTER_KEYWORD;HWY_DISABLED_TARGETS=(HWY_ALL_SVE|HWY_SSSE3|HWY_AVX3_DL|HWY_AVX3_ZEN4|HWY_AVX3_SPR|HWY_AVX10_2|HWY_NEON_BF16);HWY_STATIC_DEFINE;NOMINMAX;PFFFT_STATIC_DEFINE;PL_STATIC;XVSIG_BUILD;XVSIG_VERSION="2.1.0";_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(XvRoot)include;$(XvRoot)src;$(XvRoot)third_party\zimg\src\zimg\api;$(XvRoot)third_party\libyuv\include;$(XvRoot)third_party\lcms2\include;$(XvRoot)third_party\libsamplerate\include;$(XvRoot)third_party\speexdsp\include;$(XvRoot)third_party\config\speex;$(XvRoot)third_party\libebur128\ebur128;$(XvRoot)third_party\pffft\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <AdditionalOptions>/utf-8 /external:I "$(XvRoot)third_party\highway" /external:I "$(XvRoot)third_party\signalsmith-stretch\include" /external:I "$(XvRoot)third_party\signalsmith-linear\include" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 /external:I "$(XvRoot)third_party\highway" /external:I "$(XvRoot)third_party\config\placebo" /external:I "$(XvRoot)plugins\third_party\libplacebo\src\include" /external:I "$(XvRoot)third_party\signalsmith-stretch\include" /external:I "$(XvRoot)third_party\signalsmith-linear\include" /external:I "$(XvRoot)third_party\signalsmith-dsp\include" %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -62,11 +62,14 @@
     <ClInclude Include="..\src\common\ThreadPool.h" />
     <ClInclude Include="..\src\filter\Registry.h" />
     <ClInclude Include="..\src\video\Color.h" />
+    <ClInclude Include="..\src\video\ColorMap.h" />
     <ClInclude Include="..\src\video\FastPath.h" />
     <ClInclude Include="..\src\video\Format.h" />
     <ClInclude Include="..\src\video\Kernels.h" />
     <ClInclude Include="..\src\video\Lut3D.h" />
+    <ClInclude Include="..\src\video\Planes.h" />
     <ClInclude Include="..\src\video\RowAccess.h" />
+    <ClInclude Include="..\src\video\ToneMap.h" />
     <ClInclude Include="..\src\video\ZimgPass.h" />
   </ItemGroup>
   <ItemGroup>
@@ -85,12 +88,14 @@
     <ClCompile Include="..\src\image\Icc.cpp" />
     <ClCompile Include="..\src\image\Rotate.cpp" />
     <ClCompile Include="..\src\video\Color.cpp" />
+    <ClCompile Include="..\src\video\ColorMap.cpp" />
     <ClCompile Include="..\src\video\Compare.cpp" />
     <ClCompile Include="..\src\video\FastPath.cpp" />
     <ClCompile Include="..\src\video\Format.cpp" />
     <ClCompile Include="..\src\video\Kernels.cpp" />
     <ClCompile Include="..\src\video\Lut3D.cpp" />
     <ClCompile Include="..\src\video\RowAccess.cpp" />
+    <ClCompile Include="..\src\video\ToneMap.cpp" />
     <ClCompile Include="..\src\video\Video.cpp" />
     <ClCompile Include="..\src\video\ZimgPass.cpp" />
   </ItemGroup>
@@ -109,6 +114,9 @@
     </ProjectReference>
     <ProjectReference Include="xvsig_pffft.vcxproj">
       <Project>{E35243AB-49C1-548B-BB2B-9CEC3C515B74}</Project>
+    </ProjectReference>
+    <ProjectReference Include="xvsig_placebo.vcxproj">
+      <Project>{B65FB697-D36D-563D-B412-4584E86369D1}</Project>
     </ProjectReference>
     <ProjectReference Include="xvsig_samplerate.vcxproj">
       <Project>{57D6CCD3-6CFE-5C16-9EAC-2DDDF0D9E516}</Project>

@@ -98,3 +98,7 @@
 	path = plugins/third_party/vkfft
 	url = https://github.com/DTolm/VkFFT.git
 	shallow = true
+[submodule "signalsmith-dsp"]
+	path = third_party/signalsmith-dsp
+	url = https://github.com/Signalsmith-Audio/dsp.git
+	shallow = true

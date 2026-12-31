@@ -21,18 +21,19 @@ library passed its tests on this system.
 | [`juce`](https://github.com/juce-framework/JUCE) Effects of the JUCE framework | audio: effect | AGPL-3.0-only | yes |  |  |
 | [`kfr`](https://github.com/kfrlib/kfr) Fast C++ DSP framework | audio: resample, fft | GPL-2.0-or-later | yes | yes |  |
 | [`kissfft`](https://github.com/mborgerding/kissfft) Keep it simple, stupid: Fourier transform of any even size | audio: fft | BSD-3-Clause | yes | yes | yes |
-| [`lcms2`](https://github.com/mm2/Little-CMS) Little CMS: colour management with ICC profiles | video: color | MIT | yes | yes | yes |
+| [`lcms2`](https://github.com/mm2/Little-CMS) Little CMS: colour management with ICC profiles | video: color, lut | MIT | yes | yes | yes |
 | [`leptonica`](https://github.com/DanBloomberg/leptonica) Scanned documents: straightens them and evens out the background | video: effect, resize, sharpen | BSD-2-Clause | yes | yes | yes |
 | [`libebur128`](https://github.com/jiixyj/libebur128) Loudness after EBU R 128 | audio: analyze | MIT | yes | yes | yes |
 | [`libplacebo`](https://github.com/haasn/libplacebo) The renderer of mpv, on the GPU | video: tonemap, convert, resize, deband, upscale, effect | LGPL-2.1-or-later | yes | yes |  |
+| [`libplacebo-cpu`](https://github.com/haasn/libplacebo) The tone curves and gamut mapping of libplacebo, on the processor | video: tonemap | LGPL-2.1-or-later | yes | yes | yes |
 | [`libsamplerate`](https://github.com/libsndfile/libsamplerate) Sample rate conversion | audio: resample | BSD-2-Clause | yes | yes | yes |
-| [`libyuv`](https://github.com/lemenkov/libyuv) Very fast scaling and conversion of 8 bit video | video: convert, resize | BSD-3-Clause | yes | yes | yes |
+| [`libyuv`](https://github.com/lemenkov/libyuv) Very fast scaling and conversion of 8 bit video | video: convert, resize, compare | BSD-3-Clause | yes | yes | yes |
 | [`liquid`](https://github.com/jgaeddert/liquid-dsp) liquid-dsp: software radio | audio: resample, fft | MIT | yes |  |  |
 | [`miniaudio`](https://github.com/mackron/miniaudio) Resampler and filters of miniaudio | audio: resample, effect | MIT-0 | yes | yes | yes |
 | [`ncnn`](https://github.com/Tencent/ncnn) Neural networks: Real-ESRGAN and RIFE | video: upscale, interpolate | BSD-3-Clause AND MIT | yes | yes | yes |
 | [`onnxruntime`](https://github.com/microsoft/onnxruntime) Neural networks in ONNX files; contains GTCRN for voices | audio: denoise<br>video: upscale, effect | MIT | yes | yes | yes |
 | [`opencolorio`](https://github.com/AcademySoftwareFoundation/OpenColorIO) Colour management of film production, with ACES | video: color, lut | BSD-3-Clause | yes | yes | yes |
-| [`opencv`](https://github.com/opencv/opencv) Computer vision library | video: resize, sharpen, blur, denoise, tonemap | Apache-2.0 | yes | yes | yes |
+| [`opencv`](https://github.com/opencv/opencv) Computer vision library | video: resize, sharpen, blur, denoise, compare, tonemap | Apache-2.0 | yes | yes | yes |
 | [`openimageio`](https://github.com/AcademySoftwareFoundation/OpenImageIO) Image files and processing for visual effects: EXR, TIFF, PNG, JPEG, WebP, HDR and more | video: resize, sharpen, blur, denoise<br>image: decode, encode | Apache-2.0 | yes | yes |  |
 | [`pffft`](https://github.com/marton78/pffft) Pretty fast Fourier transform | audio: fft | BSD-3-Clause | yes | yes | yes |
 | [`piccante`](https://github.com/cnr-isti-vclab/piccante) Tone mapping for photographs, from research | video: tonemap | MPL-2.0 | yes | yes | yes |
@@ -55,13 +56,13 @@ library passed its tests on this system.
 | [`vmaf`](https://github.com/Netflix/vmaf) Netflix VMAF: quality as viewers see it. The values are there after xvSigFilterEnd() | video: compare | BSD-2-Clause-Patent | yes | yes | yes |
 | [`webp`](https://github.com/webmproject/libwebp) libwebp: WebP files, and sharp conversion of RGB to 4:2:0 | video: convert<br>image: decode, encode | BSD-3-Clause | yes | yes | yes |
 | [`webrtc`](https://gitlab.freedesktop.org/pulseaudio/webrtc-audio-processing) The voice processing of web browsers: echo, noise, gain | audio: voice, denoise | BSD-3-Clause | yes | yes |  |
-| `xvsignal` The filters that are part of XvSignal itself | video: tonemap, sharpen, blur, denoise, lut, compare | MIT | yes | yes | yes |
 | [`zimg`](https://github.com/sekrit-twc/zimg) Scaling, colour spaces and dither | video: convert, resize | WTFPL | yes | yes | yes |
 | [`znedi3`](https://github.com/sekrit-twc/znedi3) nnedi3: fills in rows with a neural network | video: deinterlace, upscale | GPL-2.0-only | yes | yes |  |
 <!-- end of the table -->
 
-`zimg`, `libyuv`, `xvsignal`, `lcms2`, `libsamplerate`, `signalsmith`, `speexdsp`, `libebur128` and
-`pffft` are inside XvSignal itself. All others are plugins.
+`zimg`, `libyuv`, `libplacebo-cpu`, `lcms2`, `libsamplerate`, `signalsmith`, `speexdsp`, `libebur128` and
+`pffft` are inside XvSignal itself. All others are plugins. For 32 bit ARM and x86, Android only has the
+plugins `opencv`, `r8brain`, `rnnoise`, `sonic`, `daisysp`, `piccante` and `ssimulacra2`.
 
 ## Versions, and how they are linked
 
@@ -70,7 +71,7 @@ inside. Only ONNX Runtime and GStreamer are not.
 
 | | Libraries |
 |---|---|
-| Inside XvSignal, compiled with it | zimg 3.0.6, libyuv 2026-12-28, Little CMS 2.20, libsamplerate 0.2.2, Signalsmith Stretch 1.4.0, SpeexDSP 1.2.1, libebur128 1.2.6, pffft 1.3.2 |
+| Inside XvSignal, compiled with it | zimg 3.0.6, libyuv 2026-12-28, Little CMS 2.20, libplacebo 7.387.0 (only its colour mathematics), libsamplerate 0.2.2, Signalsmith Stretch 1.4.0, Signalsmith DSP 1.7.3, SpeexDSP 1.2.1, libebur128 1.2.6, pffft 1.3.2 |
 | Plugins, library compiled with them | r8brain 6.5, sonic 2026-03-14, Rubber Band 4.0.0, RNNoise 0.2, DaisySP 2026-09-28, vid.stab 1.1.2, znedi3 r3.3, libultrahdr 2.0.2, SSIMULACRA 2 2.1, JUCE 9.0.7 |
 | Plugins, library consists of headers | Piccante 2026-12-16, VkFFT 1.3.4, AVIR 3.1, CImg 4.1.0, stb 2026-08-02, miniaudio 0.11.26, Q 1.5.5 |
 | Plugins, static library built before by vcpkg | FFmpeg 9.1, OpenCV 4.14.0, OpenColorIO 2.6.0, OpenImageIO 3.2.1.2, libvips 8.19.0, Leptonica 1.87.0, libwebp 1.6.0, Simd 7.2.165, ncnn 2026-10-20, soxr 0.1.3, SoundTouch 2.4.1, Bungee 2.4.43, KISS FFT 131.2.0, liquid-dsp 1.8.4, FFTW 3.3.11, KFR 6.3.1, aubio 2024-01-03, VMAF 3.2.1 (for Windows by `get_libraries.sh`) |
@@ -208,5 +209,8 @@ XvSignalTool video tonemap libplacebo in.yuv out.yuv --size 3840x2160 --format p
   where `openimageio`, which needs OpenEXR, is therefore left out.
 - DeepFilterNet for Windows has to be built with Rust 1.88: newer versions together with the linker of
   MinGW make a DLL that crashes. `get_libraries.sh` takes care of that.
+- miniaudio 0.11.26 cuts off samples when it changes float to 16 bits: after 16 bits to float and back, only
+  one of the 65536 values is the same. XvSignal therefore converts sample formats itself.
+- libplacebo's soft clipping takes about 10 microseconds for a colour. The core calculates it once for a table.
 - `libplacebo` and `vkfft` need a driver for Vulkan. Without a graphics card they work with a software
   driver such as Mesa's lavapipe, but slowly.

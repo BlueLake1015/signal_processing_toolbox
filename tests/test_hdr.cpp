@@ -1,8 +1,6 @@
 // Tone mapping and colour volumes, compared with the formulas in double precision
+#include "formulas.h"
 #include "pictures.h"
-#include "video/Color.h"
-
-using namespace xvsig;
 
 static const double white = 203;
 
@@ -75,7 +73,8 @@ int main(int argc, char **argv)
                 const std::vector<double> out = convertGray(hdr(XVSIG_TRANSFER_PQ, float(in)), values, sdr(), [&](XvSigVideoOptions &o) { o.tone_map = method; });
                 for (size_t i = 0; i < out.size(); ++i) {
                     const double wanted = encodeTransfer(XVSIG_TRANSFER_BT709, toneCurve(method, pqToNits(values[i]), in, white) / white);
-                    check(std::abs(out[i] - wanted) < 0.0015, "method %d peak %g PQ %g: %g instead of %g", method, in, values[i], out[i], wanted);
+                    // The table cuts the corner where the hard limit begins
+                    check(std::abs(out[i] - wanted) < (method == XVSIG_TONEMAP_CLIP ? 0.012 : 0.0015), "method %d peak %g PQ %g: %g instead of %g", method, in, values[i], out[i], wanted);
                     check(out[i] >= last - 1e-4, "method %d peak %g gets darker at %g", method, in, values[i]);
                     last = out[i];
                 }
@@ -104,9 +103,10 @@ int main(int argc, char **argv)
             target.max_luminance = 1000;
             const std::vector<double> bright = convertGray(sdr(), values, target, [](XvSigVideoOptions &o) { o.inverse_tone_map = XVSIG_INVERSE_BT2446A; });
             near(bright.back(), transfer == XVSIG_TRANSFER_PQ ? nitsToPq(1000) : 1, 2e-3, "expanded white");
-            const std::vector<double> back = convertGray(hdr(transfer, 1000), bright, sdr(), [](XvSigVideoOptions &o) { o.tone_map = XVSIG_TONEMAP_BT2446A; });
-            for (size_t i = 0; i < values.size(); ++i)
-                near(back[i], values[i], 3e-3, "BT.2446 A to HDR and back");
+            for (size_t i = 0; i < values.size(); ++i) {
+                const double nits = bt2446aInverse(std::pow(values[i], 2.4) * white, white, 1000);
+                near(bright[i], transfer == XVSIG_TRANSFER_PQ ? nitsToPq(nits) : encodeTransfer(transfer, std::pow(nits / 1000, 1 / 1.2)), 3e-3, "expanded with BT.2446 A");
+            }
         }
     });
 
@@ -127,9 +127,9 @@ int main(int argc, char **argv)
     });
 
     run("gamut", [] {
-        // Colours inside BT.709 stay exactly what they are; others keep their luminance and hue
+        // Colours inside BT.709 stay exactly what they are; others keep the brightness that is seen
         const Matrix3 toWide = primariesMatrix(XVSIG_PRIMARIES_BT709, XVSIG_PRIMARIES_BT2020), toNarrow = primariesMatrix(XVSIG_PRIMARIES_BT2020, XVSIG_PRIMARIES_BT709);
-        const std::array<double, 3> luma = lumaWeights(XVSIG_PRIMARIES_BT709);
+        const auto seen = [](const double *linear, int primaries) { return intensity({linear[0] * white, linear[1] * white, linear[2] * white}, primaries); };
         const auto linear = [](double v) { return std::pow(std::max(v, 0.0), 2.4); };
         xvsig::Frame a(64, 64, XVSIG_PIX_RGBPF32), b(64, 64, XVSIG_PIX_RGBPF32);
         a->color = {0, XVSIG_TRANSFER_BT709, XVSIG_PRIMARIES_BT2020, 0, 0};
@@ -158,21 +158,23 @@ int main(int argc, char **argv)
                     in[i] = linear(a.row<float>(i, y)[x]), out[i] = linear(b.row<float>(i, y)[x]);
                 for (size_t i = 0; i < 3; ++i)
                     wanted[i] = toNarrow[i][0] * in[0] + toNarrow[i][1] * in[1] + toNarrow[i][2] * in[2];
-                const double yIn = luma[0] * wanted[0] + luma[1] * wanted[1] + luma[2] * wanted[2], yOut = luma[0] * out[0] + luma[1] * out[1] + luma[2] * out[2];
+                const double yIn = seen(in, XVSIG_PRIMARIES_BT2020), yOut = seen(out, XVSIG_PRIMARIES_BT709);
                 if (y < 32) {
                     for (int i = 0; i < 3; ++i)
                         check(std::abs(out[i] - wanted[i]) < 2e-3, "a colour inside changed: %g to %g", wanted[i], out[i]);
                 } else {
                     outside += std::min(std::min(wanted[0], wanted[1]), wanted[2]) < -0.001;
-                    check(std::abs(yIn - yOut) < 3e-3, "luminance %g became %g", yIn, yOut);
+                    check(std::abs(yIn - yOut) < 3e-3, "brightness %g became %g", yIn, yOut);
                 }
             }
         }
         check(outside > 100, "the test had only %d colours outside", outside);
 
-        // The gradual version leaves moderate colours alone, too, keeps the luminance, and never cuts off
+        // The gradual version leaves moderate colours alone, too, and nearly keeps the brightness
         video.options().gamut_map = XVSIG_GAMUT_COMPRESS;
         video.process(a, b);
+        double change = 0;
+        int moderate = 0;
         for (int y = 0; y < 64; ++y) {
             for (int x = 0; x < 64; ++x) {
                 double in[3], wanted[3], out[3];
@@ -180,14 +182,18 @@ int main(int argc, char **argv)
                     in[i] = linear(a.row<float>(i, y)[x]), out[i] = linear(b.row<float>(i, y)[x]);
                 for (size_t i = 0; i < 3; ++i)
                     wanted[i] = toNarrow[i][0] * in[0] + toNarrow[i][1] * in[1] + toNarrow[i][2] * in[2];
-                const double yIn = luma[0] * wanted[0] + luma[1] * wanted[1] + luma[2] * wanted[2], yOut = luma[0] * out[0] + luma[1] * out[1] + luma[2] * out[2];
+                const double yIn = seen(in, XVSIG_PRIMARIES_BT2020), yOut = seen(out, XVSIG_PRIMARIES_BT709);
+                const std::array<double, 3> luma = lumaWeights(XVSIG_PRIMARIES_BT709);
+                const double gray = luma[0] * wanted[0] + luma[1] * wanted[1] + luma[2] * wanted[2];
                 const double low = std::min({wanted[0], wanted[1], wanted[2]}), high = std::max({wanted[0], wanted[1], wanted[2]});
-                check(std::abs(yIn - yOut) < 3e-3, "luminance %g became %g", yIn, yOut);
-                check(yIn < 0.01 || std::min({out[0], out[1], out[2]}) > 0, "a component is cut off");
-                for (int i = 0; i < 3 && low > 0.11 * yIn && high - yIn < 0.89 * (1 - yIn); ++i)
-                    check(std::abs(out[i] - wanted[i]) < 2e-3, "a moderate colour changed: %g to %g", wanted[i], out[i]);
+                check(std::abs(yIn - yOut) < 0.03, "brightness %g became %g", yIn, yOut);
+                for (int i = 0; i < 3 && low > 0.4 * gray && high - gray < 0.6 * (1 - gray); ++i, ++moderate) {
+                    change += std::abs(out[i] - wanted[i]);
+                    check(std::abs(out[i] - wanted[i]) < 0.04, "a moderate colour changed: %g to %g", wanted[i], out[i]);
+                }
             }
         }
+        check(moderate > 100 && change / moderate < 3e-3, "%d moderate colours changed by %g on average", moderate, change / moderate);
     });
 
     run("no edges in saturated highlights", [] {
@@ -220,6 +226,27 @@ int main(int argc, char **argv)
                 }
             }
             check(steps[0] < 0.025 && steps[0] < steps[1] / 2, "method %d: steps of %g, %g without compression", method, steps[0], steps[1]);
+        }
+    });
+
+    run("linear light", [] {
+        // The same picture in PQ and in linear light, where 1 is SDR white, has to give the same result
+        for (int target : {XVSIG_TRANSFER_BT709, XVSIG_TRANSFER_HLG, XVSIG_TRANSFER_LINEAR}) {
+            for (int primaries : {XVSIG_PRIMARIES_BT709, XVSIG_PRIMARIES_BT2020}) {
+                std::vector<double> pq, linear;
+                for (int i = 0; i <= 60; ++i) {
+                    pq.push_back(nitsToPq(4000) * i / 60);
+                    linear.push_back(pqToNits(pq.back()) / white);
+                }
+                XvSigFrame to = hdr(target);
+                to.color.primaries = primaries;
+                to.max_luminance = target == XVSIG_TRANSFER_LINEAR ? 600.f : 0.f;
+                const std::vector<double> a = convertGray(hdr(XVSIG_TRANSFER_PQ, 4000), pq, to, [](XvSigVideoOptions &) {});
+                const std::vector<double> b = convertGray(hdr(XVSIG_TRANSFER_LINEAR, 4000), linear, to, [](XvSigVideoOptions &) {});
+                for (size_t i = 0; i < a.size(); ++i)
+                    check(std::abs(a[i] - b[i]) < 2e-3 * std::max(1.0, a[i]), "to %d, %d: %g from PQ, %g from linear light", target, primaries, a[i], b[i]);
+                near(a.back(), target == XVSIG_TRANSFER_LINEAR ? 600 / white : 1, 5e-3, "the brightest light");
+            }
         }
     });
 

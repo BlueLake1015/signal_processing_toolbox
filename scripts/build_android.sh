@@ -88,6 +88,7 @@ for file in $(find "$root/dist/android" -name 'libxvsig_*.so' -printf '%f\n' | s
     mkdir -p "$package/jni/$abi"
     for library in "$file" ${extra[$name]:-}; do cp "$root/dist/android/$abi/lib/$library" "$package/jni/$abi/"; done
   done
+  [ -d "$package" ] || continue # built earlier, for other ABIs
   for pattern in ${data[$name]:-}; do
     mkdir -p "$package/assets/xvsignal"
     cp "$root"/deps/models/$pattern "$package/assets/xvsignal/"

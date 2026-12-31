@@ -17,6 +17,7 @@ static double noise(const XvSigFrame &f, double mean, int c, int x0, int x1)
 int main(int argc, char **argv)
 {
     selectGroup(argc, argv);
+    const bool openCv = hasOpenCv();
     run("flat pictures stay as they are", [] {
         for (int sharpen : {XVSIG_SHARPEN_CAS, XVSIG_SHARPEN_UNSHARP}) {
             GuardedFrame a(W, H, XVSIG_PIX_RGBAF32), b(W, H, XVSIG_PIX_RGBAF32);
@@ -28,7 +29,7 @@ int main(int argc, char **argv)
             video.process(a, b);
             check(difference(a, b).highest < 1e-5 && b.intact(), "sharpen %d: %g", sharpen, difference(a, b).highest);
         }
-    });
+    }, openCv);
 
     run("contrast adaptive sharpening", [] {
         GuardedFrame a(W, H, XVSIG_PIX_RGBPF32), b(W, H, XVSIG_PIX_RGBPF32);
@@ -56,13 +57,13 @@ int main(int argc, char **argv)
             }
             check(worst < 1e-4, "amount %g: off by %g", amount, worst);
         }
-    });
+    }, openCv);
 
     run("unsharp mask", [] {
         GuardedFrame a(W, H, XVSIG_PIX_RGBPF32), b(W, H, XVSIG_PIX_RGBPF32);
         fill(a, [](int, double x, double y) { return (int(x * 10) + int(y * 7)) % 2 ? 0.7 : 0.3; });
         for (float sigma : {0.5f, 1.f, 3.f, 5.f}) {
-            const int r = int(std::ceil(sigma * 3));
+            const int r = int(std::ceil(sigma * 4)); // as far as OpenCV looks
             for (float amount : {-1.f, 0.5f}) { // -1: exactly the blurred picture
                 xvsig::Video video;
                 video.options().sharpen = XVSIG_SHARPEN_UNSHARP;
@@ -87,7 +88,7 @@ int main(int argc, char **argv)
                 check(worst < 1e-4, "sigma %g amount %g: off by %g", sigma, amount, worst);
             }
         }
-    });
+    }, openCv);
 
     run("noise reduction", [] {
         GuardedFrame a(W, H, XVSIG_PIX_RGBPF32), b(W, H, XVSIG_PIX_RGBPF32);
@@ -105,7 +106,7 @@ int main(int argc, char **argv)
             check(get(b, 0, 98, 70) < 0.4 && get(b, 0, 101, 70) > 0.6, "strength %g blurs edges", strength);
         }
         check(last < 0.007, "too much noise is left: %g", last);
-    });
+    }, openCv);
 
     run("adjustments", [] {
         GuardedFrame a(W, H, XVSIG_PIX_RGBPF32), b(W, H, XVSIG_PIX_RGBPF32);
@@ -197,6 +198,6 @@ int main(int argc, char **argv)
                 check(b.intact(), "%s %dx%d: wrote outside", facts(format).name, w, h);
             }
         }
-    });
+    }, openCv);
     return finish();
 }

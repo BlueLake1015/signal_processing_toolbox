@@ -1,6 +1,7 @@
 #include "../common/Error.h"
 #include "../common/ThreadPool.h"
 #include "../video/Color.h"
+#include "../video/ToneMap.h"
 #include "XvSignal/XvSigImage.h"
 
 #include <lcms2.h>
@@ -142,11 +143,10 @@ XvSigResult xvSigIccMakeProfile(int32_t primaries, int32_t transfer, void *buffe
     return guarded([&] {
         const Context owner(cmsCreateContext(nullptr, nullptr));
         cmsContext context = owner.get();
-        const Matrix3 xyz = rgbToXyz(primaries);
-        const auto point = [&](double x, double y, double z) { return cmsCIExyY{x / (x + y + z), y / (x + y + z), 1}; };
-        const cmsCIExyY white = point(xyz[0][0] + xyz[0][1] + xyz[0][2], xyz[1][0] + xyz[1][1] + xyz[1][2], xyz[2][0] + xyz[2][1] + xyz[2][2]);
-        const cmsCIExyYTRIPLE rgb = {point(xyz[0][0], xyz[1][0], xyz[2][0]), point(xyz[0][1], xyz[1][1], xyz[2][1]),
-                                     point(xyz[0][2], xyz[1][2], xyz[2][2])};
+        const pl_raw_primaries &raw = rawPrimaries(primaries);
+        const auto point = [](const pl_cie_xy &p) { return cmsCIExyY{double(p.x), double(p.y), 1}; };
+        const cmsCIExyY white = point(raw.white);
+        const cmsCIExyYTRIPLE rgb = {point(raw.red), point(raw.green), point(raw.blue)};
         struct FreeCurve {
             void operator()(cmsToneCurve *c) const { cmsFreeToneCurve(c); }
         };

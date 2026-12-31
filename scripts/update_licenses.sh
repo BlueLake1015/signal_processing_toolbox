@@ -6,17 +6,19 @@ cd "$(dirname "$0")/.."
   echo "# Licences of the libraries inside XvSignal"
   echo
   echo "XvSignal contains these libraries in binary form. All of them may be used in closed source"
-  echo "programs, if this file is passed on with the program."
+  echo "programs, if this file is passed on with the program. libplacebo is under the LGPL: a closed program"
+  echo "has to use XvSignal as a shared library (DLL or .so), which its users may replace, and the source code"
+  echo "of that library, with all changes, has to be available to them."
   for entry in zimg:COPYING libyuv:LICENSE highway:LICENSE lcms2:LICENSE libsamplerate:COPYING speexdsp:COPYING \
-               libebur128:COPYING signalsmith-stretch:LICENSE.txt signalsmith-linear:LICENSE.txt pffft:LICENSE.txt; do
+               libebur128:COPYING signalsmith-stretch:LICENSE.txt signalsmith-linear:LICENSE.txt signalsmith-dsp:LICENSE.txt \
+               pffft:LICENSE.txt libplacebo:LICENSE; do
     name=${entry%%:*}
-    file="third_party/$name/${entry#*:}"
+    module=$name
+    [ -d "third_party/$name" ] || module="plugins/$name" # shared with a plugin
+    file="$(git config -f .gitmodules "submodule.$module.path")/${entry#*:}"
     [ -f "$file" ] || { echo "$file is missing" >&2; exit 1; }
-    printf '\n## %s\n\n%s\n\n```\n' "$name" "$(git config -f .gitmodules "submodule.$name.url" | sed 's/\.git$//')"
+    printf '\n## %s\n\n%s\n\n```\n' "$name" "$(git config -f .gitmodules "submodule.$module.url" | sed 's/\.git$//')"
     sed 's/[[:space:]]*$//' "$file"
     printf '```\n'
   done
-  printf '\n## FidelityFX CAS\n\nhttps://github.com/GPUOpen-Effects/FidelityFX-CAS - the sharpening in src/video/Kernels.cpp is based on ffx_cas.h\n\n```\n'
-  sed 's/[[:space:]]*$//' third_party/config/fidelityfx-cas-license.txt
-  printf '```\n'
 } >THIRD_PARTY_LICENSES.md

@@ -15,7 +15,7 @@ LINKS = {
     "rubberband": "breakfastquay/rubberband", "rnnoise": "xiph/rnnoise", "daisysp": "daisyaudio/DaisySP", "q": "cycfi/q", "aubio": "aubio/aubio",
     "ffmpeg": "FFmpeg/FFmpeg", "opencv": "opencv/opencv", "avir": "avaneev/avir", "stb": "nothings/stb", "cimg": "GreycLab/CImg", "webp": "webmproject/libwebp",
     "vidstab": "georgmartius/vid.stab", "znedi3": "sekrit-twc/znedi3", "vmaf": "Netflix/vmaf", "ultrahdr": "google/libultrahdr", "piccante": "cnr-isti-vclab/piccante",
-    "libplacebo": "haasn/libplacebo", "opencolorio": "AcademySoftwareFoundation/OpenColorIO", "openimageio": "AcademySoftwareFoundation/OpenImageIO",
+    "libplacebo": "haasn/libplacebo", "libplacebo-cpu": "haasn/libplacebo", "opencolorio": "AcademySoftwareFoundation/OpenColorIO", "openimageio": "AcademySoftwareFoundation/OpenImageIO",
     "leptonica": "DanBloomberg/leptonica", "simd": "ermig1979/Simd", "ncnn": "Tencent/ncnn", "vips": "libvips/libvips", "imagemagick": "ImageMagick/ImageMagick",
     "onnxruntime": "microsoft/onnxruntime", "ssimulacra2": "cloudinary/ssimulacra2", "deepfilter": "Rikorose/DeepFilterNet", "juce": "juce-framework/JUCE",
     "faust": "grame-cncm/faust", "vkfft": "DTolm/VkFFT", "gstreamer": "GStreamer/gstreamer",

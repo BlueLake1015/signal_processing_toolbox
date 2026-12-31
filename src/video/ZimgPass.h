@@ -35,7 +35,6 @@ public:
         double filterA = 0, filterB = 0;
         int dither = XVSIG_DITHER_NONE;
         double sdrWhite = 203;
-        bool fast = false;
     };
 
     void configure(const Side &src, const Side &dst, const Settings &settings);

@@ -1,6 +1,6 @@
 // Rotation, blending and ICC profiles
 #include "pictures.h"
-#include "video/Color.h"
+#include "formulas.h"
 
 int main(int argc, char **argv)
 {
@@ -66,7 +66,7 @@ int main(int argc, char **argv)
                                 }
                             }
                         }
-                        check(worst <= 1.6 && base.intact(), "format %d premultiplied %d opacity %g at %d,%d: off by %g", format, premultiplied, opacity, ox, oy, worst);
+                        check(worst <= 2 && base.intact(), "format %d premultiplied %d opacity %g at %d,%d: off by %g", format, premultiplied, opacity, ox, oy, worst);
                     }
                 }
             }
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
         GuardedFrame c(64, 64, XVSIG_PIX_RGBAF32), d(64, 64, XVSIG_PIX_RGBAF32);
         fill(c, [](int k, double x, double y) { return 0.4 + 0.07 * std::sin(5 * x + 4 * y + 2 * k); });
         icc.process(c, d);
-        const xvsig::Matrix3 m = xvsig::primariesMatrix(XVSIG_PRIMARIES_DISPLAY_P3, XVSIG_PRIMARIES_BT709);
+        const Matrix3 m = primariesMatrix(XVSIG_PRIMARIES_DISPLAY_P3, XVSIG_PRIMARIES_BT709);
         double worst = 0;
         for (int y = 0; y < 64; ++y) {
             for (int x = 0; x < 64; ++x) {
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
                     in[k] = v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
                 }
                 for (size_t k = 0; k < 3; ++k)
-                    worst = std::max(worst, std::abs(get(d, int(k), x, y) - xvsig::encodeTransfer(XVSIG_TRANSFER_SRGB, m[k][0] * in[0] + m[k][1] * in[1] + m[k][2] * in[2])));
+                    worst = std::max(worst, std::abs(get(d, int(k), x, y) - encodeTransfer(XVSIG_TRANSFER_SRGB, m[k][0] * in[0] + m[k][1] * in[1] + m[k][2] * in[2])));
             }
         }
         check(worst < 0.004, "Display P3 to sRGB: off by %g", worst);

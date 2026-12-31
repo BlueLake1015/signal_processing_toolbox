@@ -1,7 +1,8 @@
 #!/bin/bash
 # Fetches and builds the libraries behind the plugins, for Linux and Android. Everything goes into deps/,
 # nothing is installed on the system. Takes a while the first time.
-#   scripts/get_libraries.sh [x64-linux|arm64-android|x64-android|x64-mingw] [step...]
+#   scripts/get_libraries.sh [x64-linux|arm64-android|arm-android|x64-android|x86-android|x64-mingw] [step...]
+# Android except arm64 only gets OpenCV, for the sharpening and noise reduction of the core.
 # x64-mingw is for the few libraries that Visual Studio cannot compile; for the others on Windows see
 # get_libraries.ps1.
 # Steps: vcpkg placebo webrtc vmaf magick deepfilter juce faust models (default: what the platform needs). XVSIG_JOBS limits the processors.
@@ -16,6 +17,7 @@ if [ ${#steps[@]} = 0 ]; then
   case $platform in
     x64-linux) steps=(vcpkg placebo webrtc magick deepfilter juce faust models) ;;
     x64-mingw) steps=(vcpkg placebo webrtc vmaf deepfilter models) ;;
+    arm-android | x64-android | x86-android) steps=(vcpkg) ;;
     *) steps=(vcpkg models) ;;
   esac
 fi
@@ -48,12 +50,18 @@ get_vcpkg() { # most of the libraries, see plugins/vcpkg.json
     git -C "$deps/vcpkg" checkout -q FETCH_HEAD
   fi
   [ -x "$deps/vcpkg/vcpkg" ] || "$deps/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
-  if [ "$platform" = x64-mingw ]; then # only what the libraries below need
-    (cd "$deps" && VCPKG_DISABLE_METRICS=1 VCPKG_MAX_CONCURRENCY=$jobs "$deps/vcpkg/vcpkg" install --classic --clean-buildtrees-after-build glslang vulkan-headers \
-      --overlay-triplets="$root/plugins/triplets" --triplet x64-mingw-xv --host-triplet x64-linux-xv --x-install-root="$deps/installed-$platform")
+  export ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-$(ls -d "${ANDROID_HOME:-/nowhere}"/ndk/* 2>/dev/null | sort -V | tail -1)}
+  local only=()
+  case $platform in
+    x64-mingw) only=(glslang vulkan-headers) ;; # what the libraries below need
+    arm-android | x64-android | x86-android) only=("opencv4[core,intrinsics,thread]") ;;
+  esac
+  if [ ${#only[@]} -gt 0 ]; then
+    (cd "$deps" && VCPKG_DISABLE_METRICS=1 VCPKG_MAX_CONCURRENCY=$jobs "$deps/vcpkg/vcpkg" install --classic --clean-buildtrees-after-build "${only[@]}" \
+      --overlay-triplets="$root/plugins/triplets" --triplet "$platform-xv" --host-triplet x64-linux-xv --x-install-root="$deps/installed-$platform")
     return
   fi
-  (cd "$root/plugins" && export ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-$(ls -d "${ANDROID_HOME:-/nowhere}"/ndk/* 2>/dev/null | sort -V | tail -1)} && VCPKG_DISABLE_METRICS=1 VCPKG_MAX_CONCURRENCY=$jobs "$deps/vcpkg/vcpkg" install --clean-buildtrees-after-build \
+  (cd "$root/plugins" && VCPKG_DISABLE_METRICS=1 VCPKG_MAX_CONCURRENCY=$jobs "$deps/vcpkg/vcpkg" install --clean-buildtrees-after-build \
     --overlay-triplets=triplets --triplet "$platform-xv" --host-triplet x64-linux-xv --x-install-root="$deps/installed-$platform")
 }
 

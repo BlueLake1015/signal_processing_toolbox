@@ -50,10 +50,24 @@ inline bool near(double value, double expected, double tolerance, const char *wh
     return check(std::abs(value - expected) <= tolerance, "%s: %.6f instead of %.6f +- %.6f", what, value, expected, tolerance);
 }
 
-inline void run(const char *name, const std::function<void()> &test)
+// Sharpening, noise reduction and a part of the comparison are done by a plugin, which is not there when
+// XvSignal was built without scripts/get_libraries.*
+inline bool hasOpenCv()
+{
+    XvSigFilter *filter = nullptr;
+    const bool result = xvSigFilterCreate("sharpen", "opencv", nullptr, &filter) == XVSIG_OK;
+    xvSigFilterDestroy(filter);
+    return result;
+}
+
+inline void run(const char *name, const std::function<void()> &test, bool possible = true)
 {
     if (++groups != onlyGroup && onlyGroup)
         return;
+    if (!possible) {
+        std::printf("skipped %s: the OpenCV plugin is missing\n", name);
+        return;
+    }
     const int before = failures, count = checks;
     try {
         test();

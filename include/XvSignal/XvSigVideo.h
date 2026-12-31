@@ -12,8 +12,8 @@
  * frames. A PQ source and an SDR destination, for example, give a tone mapped picture. When the
  * frames change, the next call adapts by itself.
  *
- * Everything happens in one pass: conversion, scaling, tone mapping, adjustments, LUT, noise
- * reduction and sharpening work in floating point, and only the result is rounded, with dither.
+ * Everything happens in one pass: conversion, scaling (zimg), tone mapping (libplacebo), adjustments, LUT
+ * (Little CMS), noise reduction and sharpening (OpenCV), and only the result is rounded, with dither.
  */
 #ifndef XVSIG_VIDEO_H
 #define XVSIG_VIDEO_H
@@ -220,13 +220,16 @@ typedef enum XvSigInverseToneMap {
 
 /* Colours that the destination cannot show. */
 typedef enum XvSigGamutMap {
-    /* Less saturation, same brightness and hue. Gradual, so that no edges appear in saturated areas:
-     * the most saturated tenth of what the destination can show is also reduced a little. */
+    /* Less saturation, almost the same brightness and hue. Gradual, so that no edges appear in saturated
+     * areas: the most saturated tenth of what the destination can show is also reduced a little. */
     XVSIG_GAMUT_COMPRESS = 0,
-    XVSIG_GAMUT_DESATURATE = 1, /* the same, but only for colours outside: exact for logos and graphics */
+    /* The same, but only for colours outside. Exact for logos and graphics in SDR; together with HDR,
+     * adjustments, a LUT or filters, colours next to the border may change a little. */
+    XVSIG_GAMUT_DESATURATE = 1,
     XVSIG_GAMUT_CLIP = 2        /* cut off each component: may change the hue */
 } XvSigGamutMap;
 
+/* Sharpening and noise reduction are done by OpenCV: they need the plugin xvsig_opencv. */
 typedef enum XvSigSharpen {
     XVSIG_SHARPEN_NONE = 0,
     XVSIG_SHARPEN_CAS = 1,    /* contrast adaptive (AMD FidelityFX): no halos. amount 0..1 */
@@ -268,7 +271,7 @@ typedef struct XvSigVideoOptions {
     const XvSigLut3D *lut; /* applied after the adjustments; has to outlive the XvSigVideo */
     float lut_strength;    /* 0..1, 1 */
 
-    float denoise; /* 0..1, 0: edge-preserving noise reduction */
+    float denoise; /* 0..1, 0: edge-preserving noise reduction (bilateral filter), with the OpenCV plugin */
 
     int32_t sharpen; /* XvSigSharpen */
     float sharpen_amount;
@@ -311,7 +314,7 @@ typedef struct XvSigQuality {
     double ssim[3]; /* 1 if identical */
 } XvSigQuality;
 
-/* Both frames need the same size and format; planar and semi-planar formats and 8 bit RGB. */
+/* Both frames need the same size and format. More than 8 bits need the OpenCV plugin. */
 XVSIG_API XvSigResult xvSigCompare(const XvSigFrame *a, const XvSigFrame *b, XvSigQuality *quality);
 
 #ifdef __cplusplus

@@ -17,6 +17,7 @@ static const Weights matrices[] = {{XVSIG_MATRIX_BT709, 0.2126, 0.0722}, {XVSIG_
 int main(int argc, char **argv)
 {
     selectGroup(argc, argv);
+    const bool openCv = hasOpenCv();
     run("matrices", [] {
         for (bool fast : {false, true}) {
             for (const Weights &m : matrices) {
@@ -98,9 +99,9 @@ int main(int argc, char **argv)
         }
     });
 
-    run("the same result with any number of threads", [] {
+    run("the same result with any number of threads", [&] {
         for (int dither : {XVSIG_DITHER_NONE, XVSIG_DITHER_ORDERED, XVSIG_DITHER_BLUE_NOISE, XVSIG_DITHER_ERROR_DIFFUSION}) {
-            for (int sharpen : {XVSIG_SHARPEN_NONE, XVSIG_SHARPEN_CAS}) {
+            for (int sharpen : openCv ? std::vector<int>{XVSIG_SHARPEN_NONE, XVSIG_SHARPEN_CAS} : std::vector<int>{XVSIG_SHARPEN_NONE}) {
                 GuardedFrame a(640, 500, XVSIG_PIX_P010), one(700, 610, XVSIG_PIX_NV12), many(700, 610, XVSIG_PIX_NV12);
                 fillRandom(a, 3);
                 for (GuardedFrame *out : {&one, &many}) {
@@ -257,5 +258,38 @@ int main(int argc, char **argv)
         near(q.psnr_all, 10 * std::log10(255.0 * 255 / (100 * 2 / 3.0)), 1e-6, "PSNR of everything");
         check(q.psnr[1] == 100, "PSNR of U");
     });
+
+    run("comparison with more than 8 bits", [] {
+        // The same noise in several formats has to give the same values as with 8 bits
+        const auto noisy = [](XvSigPixelFormat format, double strength) {
+            GuardedFrame f(200, 100, format);
+            std::mt19937 random(8);
+            fill(f, [&](int c, double x, double y) {
+                const double steps = std::round((0.5 + 0.3 * std::sin(12 * x + c) * std::cos(9 * y)) * 200 + strength * (random() % 21 - 10.0));
+                return steps / 255;
+            });
+            return f;
+        };
+        const GuardedFrame a = noisy(XVSIG_PIX_I444, 0), b = noisy(XVSIG_PIX_I444, 1);
+        const XvSigQuality bytes = xvsig::compare(a, b);
+        check(bytes.psnr_all > 25 && bytes.psnr_all < 40 && bytes.ssim[0] > 0.3 && bytes.ssim[0] < 0.95, "8 bits: %g dB, %g", bytes.psnr_all, bytes.ssim[0]);
+        for (XvSigPixelFormat format : {XVSIG_PIX_I444P16, XVSIG_PIX_RGBP16, XVSIG_PIX_RGBPF32, XVSIG_PIX_RGBA16}) {
+            const GuardedFrame c = noisy(format, 0), d = noisy(format, 1);
+            const XvSigQuality same = xvsig::compare(c, c), q = xvsig::compare(c, d);
+            check(same.psnr_all == 100 && std::abs(same.ssim[1] - 1) < 1e-9, "%s: identical pictures", facts(format).name);
+            for (int k = 0; k < 3; ++k) {
+                near(q.psnr[k], bytes.psnr[k], 0.02, "PSNR with more bits");
+                near(q.ssim[k], bytes.ssim[k], 0.01, "SSIM with more bits");
+            }
+        }
+        // Other layouts, and chroma with fewer samples
+        for (XvSigPixelFormat format : {XVSIG_PIX_P010, XVSIG_PIX_V210, XVSIG_PIX_I420P12, XVSIG_PIX_RGB10A2, XVSIG_PIX_GRAY16}) {
+            GuardedFrame c(202, 101, format), d(202, 101, format);
+            const double step = 4 / 255.0;
+            fill(c, [](int, double, double) { return 0.5; });
+            fill(d, [&](int k, double, double) { return k ? 0.5 : 0.5 + step; });
+            near(xvsig::compare(c, d).psnr[0], -20 * std::log10(step), 0.6, facts(format).name);
+        }
+    }, openCv);
     return finish();
 }

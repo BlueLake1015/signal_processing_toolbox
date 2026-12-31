@@ -19,7 +19,7 @@ converts where necessary. Its own code does not replace what the libraries can d
 | | Operations | Libraries, best first |
 |---|---|---|
 | **Video** | `convert` `resize` | zimg, FFmpeg, libplacebo, OpenCV, AVIR, libvips, OpenImageIO, Simd, stb, libyuv, CImg, ImageMagick, Leptonica, libwebp |
-| | `tonemap` (HDR to SDR) | libplacebo (also with HDR Toys), FFmpeg, OpenCV, Piccante, XvSignal |
+| | `tonemap` (HDR to SDR) | libplacebo (on the GPU, also with HDR Toys, or on the processor), FFmpeg, OpenCV, Piccante |
 | | `color` `lut` | OpenColorIO with ACES, Little CMS, FFmpeg |
 | | `sharpen` `blur` `denoise` `deband` | OpenCV, FFmpeg, libplacebo, libvips, Simd, ImageMagick, OpenImageIO, CImg |
 | | `deinterlace` `stabilize` | FFmpeg (Bwdif, yadif), znedi3, vid.stab |
@@ -41,28 +41,27 @@ Libraries under the GPL are only built on request and never chosen automatically
 
 ## The core
 
-`XvSignal.dll` or `libXvSignal.so` works without any plugin. What it contains:
+`XvSignal.dll` or `libXvSignal.so` connects a program with the libraries. The most important ones are inside,
+so that it also works without any plugin, except for sharpening and noise reduction. For HDR, ship the plugin
+`opencolorio` with it, and for sharpening and noise reduction `opencv`:
 
 | | What it does | Done by |
 |---|---|---|
-| **Video** | Pixel formats: 39, from NV12, P010 and V210 to float RGB | own code |
-| | Colour: BT.601, BT.709, BT.2020, P3, ICtCp, limited and full range | [zimg](https://github.com/sekrit-twc/zimg), own code |
-| | HDR to SDR, SDR to HDR, PQ and HLG: BT.2390, BT.2446 A, Hable, Reinhard, Mobius | own code on [Highway](https://github.com/google/highway) |
-| | Scaling: bilinear, bicubic, spline, Lanczos; cropping to fractions of pixels | zimg |
-| | Dither: ordered, blue noise, error diffusion | zimg |
-| | Sharpening: contrast adaptive, unsharp mask; noise reduction; blur | own code, after [FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) |
-| | Brightness, contrast, saturation, hue, gamma; 3D LUTs from `.cube` files | own code |
-| | Fast 8 bit conversions | [libyuv](https://github.com/lemenkov/libyuv) |
-| **Images** | Rotating, flipping, blending with alpha | libyuv, own code |
-| | ICC profiles | [Little CMS](https://github.com/mm2/Little-CMS) |
-| | PSNR and SSIM | own code |
-| **Audio** | Sample formats, dither, channel mixing (mono to 7.1) | own code |
-| | Sample rate | [libsamplerate](https://github.com/libsndfile/libsamplerate) |
+| **Video** | Scaling, cropping to fractions of pixels, colour spaces, PQ, HLG and gamma, dither | [zimg](https://github.com/sekrit-twc/zimg) |
+| | HDR to SDR and back: BT.2390, BT.2446 A, Hable, Reinhard, Mobius; gamut mapping | [libplacebo](https://github.com/haasn/libplacebo), its functions for the processor |
+| | Applies that, and brightness, contrast, saturation, hue, gamma, 3D LUTs, ICC profiles | [Little CMS](https://github.com/mm2/Little-CMS); tone mapping and LUTs several times faster by [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), if the plugin `opencolorio` is there |
+| | Fast 8 bit conversions, rotating, flipping, blending with alpha, PSNR and SSIM | [libyuv](https://github.com/lemenkov/libyuv) |
+| | Sharpening (contrast adaptive, unsharp mask), noise reduction, PSNR and SSIM with more than 8 bits | [OpenCV](https://github.com/opencv/opencv), in the plugin `opencv` |
+| **Audio** | Sample rate | [libsamplerate](https://github.com/libsndfile/libsamplerate) |
+| | Equalizer, limiter | [Signalsmith DSP](https://github.com/Signalsmith-Audio/dsp) |
 | | Loudness (EBU R 128), true peak | [libebur128](https://github.com/jiixyj/libebur128) |
-| | Limiter, equalizer | own code |
 | | Speed and pitch | [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) |
 | | Voice: noise reduction, automatic gain, echo cancellation | [SpeexDSP](https://github.com/xiph/speexdsp) |
 | | Fourier transform | [pffft](https://github.com/marton78/pffft) |
+
+What XvSignal does itself: it reads and writes the 39 pixel formats and 10 sample formats (with
+[Highway](https://github.com/google/highway)), mixes channels, adds dither to sound, divides the work between
+threads, and decides what has to happen.
 
 It is a single file of 2 to 5 MB that needs nothing but the system. The libraries are inside and
 invisible, so they cannot collide with other copies in the same program, for example those in FFmpeg or
@@ -154,7 +153,7 @@ plugins `onnxruntime` and `ncnn` need the Visual C++ Redistributable.
 
 ```kotlin
 android { buildFeatures { prefab = true } }
-dependencies { implementation(files("libs/XvSignal-2.0.0.aar", "libs/XvSignal-ffmpeg-2.0.0.aar")) }
+dependencies { implementation(files("libs/XvSignal-2.1.0.aar", "libs/XvSignal-ffmpeg-2.1.0.aar")) }
 ```
 
 ```cmake
@@ -163,8 +162,8 @@ target_link_libraries(mylib PRIVATE XvSignal::XvSignal)
 ```
 
 There is one AAR for the core, with the ABIs arm64-v8a, armeabi-v7a, x86_64 and x86, and one for each
-plugin; those that need other libraries are only for arm64-v8a. They are for Android 7 (API 24) or later
-and support 16 KB pages.
+plugin. Those that need other libraries are only for arm64-v8a, except `opencv`, which the core uses for
+sharpening and noise reduction. They are for Android 7 (API 24) or later and support 16 KB pages.
 Neural networks are in the assets of their AAR, in the folder `xvsignal`: copy them to a folder of the
 app and call `xvSigAddPluginFolder()` with it. There is no Kotlin or Java interface.
 
@@ -181,7 +180,7 @@ git submodule update --init --depth 1
 | Windows, CMake | the same | `scripts\build_windows.bat vs2022` or `vs2026` | `dist\windows-x64-vs2022` |
 | Windows, from Linux | the same | `scripts/build_windows_remote.sh -- -i <key> <user>@<host>` | both, in `dist` |
 | libplacebo, WebRTC, VMAF and DeepFilterNet for Windows, before the others | `scripts/get_libraries.sh x64-mingw`, on Linux | `scripts/build_mingw_plugins.sh`, on Linux | `dist/windows-mingw-plugins`, which the Windows build includes |
-| Android | `ANDROID_HOME=<sdk> scripts/get_libraries.sh arm64-android` | `ANDROID_HOME=<sdk> scripts/build_android.sh` | `dist/android/*.aar` |
+| Android | `ANDROID_HOME=<sdk> scripts/get_libraries.sh arm64-android`, and OpenCV for the other ABIs with `arm-android`, `x86-android` and `x64-android` | `ANDROID_HOME=<sdk> scripts/build_android.sh` | `dist/android/*.aar` |
 
 The first step takes about an hour and up to 10 GB, all of it in `deps`. Without it, the core
 and the plugins that need no other library are built. `-DXVSIG_GPL=ON` adds the plugins under the GPL,
@@ -220,11 +219,15 @@ removing a source file or changing a `CMakeLists.txt`, on Windows or from Linux 
 |---|---|
 | 1080p NV12 to BGRA | 0.9 (`fast`: 0.1) |
 | Scaling NV12 from 2160p to 1080p | 2.8 (`fast`: 0.2) |
-| HDR P010 2160p to SDR NV12 2160p | 48 |
-| HDR P010 2160p to SDR BGRA 1080p | 9.6 |
-| Sharpening 1080p NV12 | 2.8 |
+| HDR P010 2160p to SDR NV12 2160p | 50 (without the plugin `opencolorio`: 160) |
+| HDR P010 2160p to SDR BGRA 1080p | 9 (24) |
+| SDR NV12 2160p to HDR P010 2160p | 20 |
+| 3D LUT 1080p BGRA | 3 (12) |
+| Sharpening 1080p NV12, contrast adaptive | 12 |
+| Noise reduction 1080p NV12 | 15 |
+| Saturation 1080p NV12 | 22 |
 
-The PC was busy with other programs (load 46 on 32 threads), so expect better values on a free one.
+The PC was busy with other programs (load 46 to 90 on 32 threads), so expect better values on a free one.
 The number of threads only changes the speed, not the result.
 
 `XvSignalTool convert` processes raw video files; without arguments it lists its options.
@@ -234,7 +237,8 @@ The number of threads only changes the speed, not the result.
 - **SDR white in HDR** is 203 cd/m2 (ITU-R BT.2408), not 100. `sdr_white` changes it.
 - **SDR to HDR** keeps the look of the picture by default. `inverse_tone_map` expands highlights.
 - **Colours that BT.709 cannot show** are made less saturated gradually, which also touches very saturated
-  colours inside BT.709 a little. `XVSIG_GAMUT_DESATURATE` leaves those exact, for logos and graphics.
+  colours inside BT.709 a little. `XVSIG_GAMUT_DESATURATE` leaves those exact in SDR, for logos and graphics.
+- **The first HDR picture** takes some tenths of a second longer, because libplacebo calculates a table then.
 - **`fast`** trades accuracy for speed: libyuv has colours up to 1% off, and up to 3% in saturated
   blue of BT.709 and BT.2020 on PCs.
 - **Error diffusion** runs its last step on one thread.
@@ -244,8 +248,9 @@ The number of threads only changes the speed, not the result.
 
 `src/filter/Filter.cpp` connects programs and plugins, `src/filter/Registry.cpp` finds and loads them, and
 `src/filter/Builtin.cpp` puts the libraries of the core behind the same interface. The glue for all others
-is in `plugins/src`. `src/video/Video.cpp` starts with a drawing of the pipeline. New vector code goes into
-`src/video/Kernels.cpp`, which is written once and compiled for SSE4, AVX2, AVX-512 and NEON.
+is in `plugins/src`. `src/video/Video.cpp` starts with a drawing of the pipeline; `ToneMap.cpp` calls
+libplacebo, `ColorMap.cpp` Little CMS or OpenColorIO, and `ZimgPass.cpp` zimg. The formulas of the standards are only in
+`tests/formulas.h`, to check what the libraries calculate.
 A new pixel format needs a line in `Format.cpp` and, if its layout is new, a case in `RowAccess.cpp`.
 
 The libraries in `third_party` are unmodified submodules at fixed versions, compiled by
@@ -253,5 +258,6 @@ The libraries in `third_party` are unmodified submodules at fixed versions, comp
 run `scripts/update_licenses.sh`.
 
 The libraries of the core allow use in closed source programs, provided that
-[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is passed on with the program. For the plugins see
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is passed on with the program. libplacebo is under the
+**LGPL**: closed programs have to use XvSignal as a shared library, not with `XVSIG_SHARED=OFF`. For the plugins see
 [Licences](docs/PLUGINS.md#licences).

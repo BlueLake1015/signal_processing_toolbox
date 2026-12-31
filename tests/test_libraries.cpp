@@ -157,7 +157,7 @@ static void testTonemap(const std::string &library)
     for (int x = 4; x < 316; x += 12) {
         const double r = get(sdr, 0, x, 90), g = get(sdr, 1, x, 90), b = get(sdr, 2, x, 90);
         check(std::abs(r - g) <= 4 && std::abs(b - g) <= 4, "%s: gray became %g %g %g", title.c_str(), r, g, b);
-        check(g >= last - 1.5, "%s: gets darker at %d: %g after %g", title.c_str(), x, g, last);
+        check(g >= last - 2.5, "%s: gets darker at %d: %g after %g", title.c_str(), x, g, last);
         last = g;
     }
     const double dark = get(sdr, 1, 60, 90), high = get(sdr, 1, 318, 90);

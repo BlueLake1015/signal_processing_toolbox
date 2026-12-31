@@ -40,7 +40,8 @@ public:
     int channels() const { return m_task.in.channels; }
 
     // ---- parameters
-    bool has(const char *name) const { return m_host->param(m_context, name) != nullptr; }
+    const char *param(const char *name) const { return m_host->param(m_context, name); } // NULL if it is not set
+    bool has(const char *name) const { return param(name) != nullptr; }
     std::string text(const char *name, const char *fallback = "") const
     {
         const char *value = m_host->param(m_context, name);

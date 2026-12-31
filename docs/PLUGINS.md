@@ -68,6 +68,12 @@ The interface between XvSignal and plugins is plain C (`XvSigPlugin.h`). A plugi
 built with another compiler than the program, which is how the Windows version gets the libraries that
 Visual Studio cannot compile.
 
+## Plugins that the core uses
+
+`opencv` sharpens, reduces noise, and compares pictures with more than 8 bits. Without it, these options of
+`XvSigVideo` return an error that says so. `opencolorio` applies tables of colours, such as those for HDR. Without
+it Little CMS does the same, but slower. Everything else in the core works without plugins.
+
 ## Licences
 
 - The licence of each library is in the catalog, and `cmake --install` collects the texts of all of them

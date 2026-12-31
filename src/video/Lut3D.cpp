@@ -18,14 +18,10 @@ static XvSigResult create(int size, const float *rgb, const float *low, const fl
     auto lut = std::make_unique<XvSigLut3D>();
     lut->size = size;
     const size_t count = size_t(size) * size_t(size) * size_t(size);
-    float *data = lut->data.reserve(count * 4);
-    for (size_t i = 0; i < count; ++i) {
-        for (size_t k = 0; k < 3; ++k) {
-            if (!std::isfinite(rgb[i * 3 + k]))
-                return fail(XVSIG_ERR_INVALID, "the 3D LUT contains a value that is not a number");
-            data[i * 4 + k] = rgb[i * 3 + k];
-        }
-        data[i * 4 + 3] = 0;
+    lut->data.assign(rgb, rgb + count * 3);
+    for (const float v : lut->data) {
+        if (!std::isfinite(v))
+            return fail(XVSIG_ERR_INVALID, "the 3D LUT contains a value that is not a number");
     }
     for (int k = 0; k < 3; ++k) {
         if (!(high[k] > low[k]))

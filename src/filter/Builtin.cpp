@@ -27,7 +27,7 @@ static std::string readFile(const std::string &name)
     return content.str();
 }
 
-// ---- zimg, libyuv and our own video code -----------------------------------------------------
+// ---- pictures --------------------------------------------------------------------------------
 
 namespace {
 
@@ -43,17 +43,7 @@ public:
         o.dither = choice<int>("dither", "ordered", {{"none", 0}, {"ordered", 1}, {"blue", 2}, {"diffusion", 3}});
         o.tone_map = choice<int>("curve", "bt2390", {{"bt2390", 0}, {"bt2446a", 1}, {"hable", 2}, {"reinhard", 3}, {"mobius", 4}, {"clip", 5}});
         o.sdr_white = float(number("sdr_white", 203));
-        if (op == "sharpen") {
-            o.sharpen = choice<int>("method", "cas", {{"cas", XVSIG_SHARPEN_CAS}, {"unsharp", XVSIG_SHARPEN_UNSHARP}});
-            o.sharpen_amount = float(number("strength", 0.5));
-            o.sharpen_radius = float(number("radius", 1));
-        } else if (op == "blur") {
-            o.sharpen = XVSIG_SHARPEN_UNSHARP;
-            o.sharpen_amount = -1;
-            o.sharpen_radius = float(0.3 + 4.7 * number("strength", 0.3));
-        } else if (op == "denoise") {
-            o.denoise = float(number("strength", 0.5));
-        } else if (op == "lut") {
+        if (op == "lut") {
             m_lut.emplace(Lut3D::parseCube(readFile(text("file"))));
             o.lut = m_lut->get();
             o.lut_strength = float(number("strength", 1));
@@ -265,21 +255,20 @@ private:
 const char scaling[] = "filter=point|bilinear|bicubic|spline16|spline36|spline64|lanczos (bicubic)\n"
                        "dither=none|ordered|blue|diffusion (ordered)\nsdr_white=50..1000 (203) cd/m2 of SDR white in HDR";
 const int all = XVSIG_OP_RESIZES | XVSIG_OP_COLORS;
+const std::vector<int32_t> bytes = {XVSIG_PIX_I420, XVSIG_PIX_I422, XVSIG_PIX_I444, XVSIG_PIX_NV12, XVSIG_PIX_NV21, XVSIG_PIX_NV16, XVSIG_PIX_YUY2, XVSIG_PIX_UYVY,
+                                    XVSIG_PIX_GRAY8, XVSIG_PIX_RGB24, XVSIG_PIX_BGR24, XVSIG_PIX_RGBA, XVSIG_PIX_BGRA, XVSIG_PIX_RGBP};
 
 XVSIG_PLUGIN_TABLE(zimgTable, "zimg", "3.0.6", "WTFPL", "Scaling, colour spaces and dither",
                    {videoOp<VideoInstance>("convert", 60, scaling, {}, all), videoOp<VideoInstance>("resize", 60, scaling, {}, all)})
 XVSIG_PLUGIN_TABLE(yuvTable, "libyuv", "2026-12", "BSD-3-Clause", "Very fast scaling and conversion of 8 bit video",
-                   {videoOp<FastInstance>("convert", 20, "", {}, all), videoOp<FastInstance>("resize", 20, "", {}, all)})
-XVSIG_PLUGIN_TABLE(ownTable, "xvsignal", XVSIG_VERSION, "MIT", "The filters that are part of XvSignal itself",
-                   {videoOp<VideoInstance>("tonemap", 10, "curve=bt2390|bt2446a|hable|reinhard|mobius|clip (bt2390)\nsdr_white=50..1000 (203)", {}, all),
-                    videoOp<VideoInstance>("sharpen", 10, "strength=0..1 (0.5)\nmethod=cas|unsharp (cas)\nradius=0.3..5 (1) for unsharp", {}, all),
-                    videoOp<VideoInstance>("blur", 10, "strength=0..1 (0.3)", {}, all),
-                    videoOp<VideoInstance>("denoise", 10, "strength=0..1 (0.5)", {}, all),
-                    videoOp<VideoInstance>("lut", 10, "file= a .cube file\nstrength=0..1 (1)", {}, all),
-                    videoOp<CompareInstance>("compare", 10, "", {}, XVSIG_OP_REFERENCE | XVSIG_OP_NO_OUTPUT)})
+                   {videoOp<FastInstance>("convert", 20, "", {}, all), videoOp<FastInstance>("resize", 20, "", {}, all),
+                    videoOp<CompareInstance>("compare", 10, "", bytes, XVSIG_OP_REFERENCE | XVSIG_OP_NO_OUTPUT)})
+XVSIG_PLUGIN_TABLE(placeboTable, "libplacebo-cpu", "7.387", "LGPL-2.1-or-later", "The tone curves and gamut mapping of libplacebo, on the processor",
+                   {videoOp<VideoInstance>("tonemap", 10, "curve=bt2390|bt2446a|hable|reinhard|mobius|clip (bt2390)\nsdr_white=50..1000 (203)", {}, all)})
 XVSIG_PLUGIN_TABLE(lcmsTable, "lcms2", "2.20", "MIT", "Little CMS: colour management with ICC profiles",
                    {videoOp<IccInstance>("color", 40, "from=srgb|p3|bt709| or an .icc file (srgb)\nto=srgb|p3|bt709| or an .icc file (srgb)\nintent=perceptual|relative|saturation|absolute (relative)",
-                                         {XVSIG_PIX_RGBA, XVSIG_PIX_BGRA, XVSIG_PIX_RGB24, XVSIG_PIX_BGR24, XVSIG_PIX_RGBA16, XVSIG_PIX_RGBAF32})})
+                                         {XVSIG_PIX_RGBA, XVSIG_PIX_BGRA, XVSIG_PIX_RGB24, XVSIG_PIX_BGR24, XVSIG_PIX_RGBA16, XVSIG_PIX_RGBAF32}),
+                    videoOp<VideoInstance>("lut", 10, "file= a .cube file\nstrength=0..1 (1)", {}, all)})
 XVSIG_PLUGIN_TABLE(srcTable, "libsamplerate", "0.2.2", "BSD-2-Clause", "Sample rate conversion",
                    {audioOp<ResampleInstance>("resample", 60, "quality=best|medium|fast|linear (medium)", XVSIG_OP_RESAMPLES)})
 XVSIG_PLUGIN_TABLE(stretchTable, "signalsmith", "1.4.0", "MIT", "Signalsmith Stretch: speed and pitch",
@@ -294,5 +283,5 @@ XVSIG_PLUGIN_TABLE(pffftTable, "pffft", "1.3.2", "BSD-3-Clause", "Pretty fast Fo
 
 std::vector<const XvSigPlugin *> xvsig::builtinPlugins()
 {
-    return {zimgTable(), yuvTable(), ownTable(), lcmsTable(), srcTable(), stretchTable(), speexTable(), eburTable(), pffftTable()};
+    return {zimgTable(), yuvTable(), placeboTable(), lcmsTable(), srcTable(), stretchTable(), speexTable(), eburTable(), pffftTable()};
 }

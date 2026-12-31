@@ -1,57 +1,60 @@
 #include "../common/Error.h"
 #include "XvSignal/XvSigAudio.h"
 
+#include <signalsmith-dsp/filters.h>
+
+#include <algorithm>
 #include <cmath>
-#include <complex>
 #include <memory>
 #include <vector>
 
 using namespace xvsig;
 
-// Biquad filters after the "Audio EQ Cookbook" of Robert Bristow-Johnson
-namespace {
-struct Coefficients {
-    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0;
-};
+// Every band is a filter of Signalsmith DSP for each channel, after the "Audio EQ Cookbook" of Robert
+// Bristow-Johnson
+using Biquad = signalsmith::filters::BiquadStatic<double>;
 
-Coefficients design(const XvSigEqBand &band, double rate)
+static void design(Biquad &filter, const XvSigEqBand &band, double rate)
 {
-    const double w = 2 * 3.14159265358979323846 * band.frequency / rate, c = std::cos(w), s = std::sin(w);
-    const double q = band.q > 0 ? band.q : 0.70710678118654752, alpha = s / (2 * q);
-    const double a = std::pow(10, band.gain_db / 40), root = 2 * std::sqrt(a) * alpha;
-    double b0, b1, b2, a0, a1, a2;
+    constexpr auto cookbook = signalsmith::filters::BiquadDesign::cookbook;
+    const double f = band.frequency / rate, q = band.q > 0 ? double(band.q) : Biquad::defaultQ, db = band.gain_db;
     switch (band.type) {
     case XVSIG_EQ_LOW_SHELF:
-        b0 = a * ((a + 1) - (a - 1) * c + root), b1 = 2 * a * ((a - 1) - (a + 1) * c), b2 = a * ((a + 1) - (a - 1) * c - root);
-        a0 = (a + 1) + (a - 1) * c + root, a1 = -2 * ((a - 1) + (a + 1) * c), a2 = (a + 1) + (a - 1) * c - root;
+        filter.lowShelfDbQ(f, db, q, cookbook);
         break;
     case XVSIG_EQ_HIGH_SHELF:
-        b0 = a * ((a + 1) + (a - 1) * c + root), b1 = -2 * a * ((a - 1) + (a + 1) * c), b2 = a * ((a + 1) + (a - 1) * c - root);
-        a0 = (a + 1) - (a - 1) * c + root, a1 = 2 * ((a - 1) - (a + 1) * c), a2 = (a + 1) - (a - 1) * c - root;
+        filter.highShelfDbQ(f, db, q, cookbook);
         break;
     case XVSIG_EQ_LOW_PASS:
-        b0 = (1 - c) / 2, b1 = 1 - c, b2 = b0, a0 = 1 + alpha, a1 = -2 * c, a2 = 1 - alpha;
+        filter.lowpassQ(f, q, cookbook);
         break;
     case XVSIG_EQ_HIGH_PASS:
-        b0 = (1 + c) / 2, b1 = -1 - c, b2 = b0, a0 = 1 + alpha, a1 = -2 * c, a2 = 1 - alpha;
+        filter.highpassQ(f, q, cookbook);
         break;
     case XVSIG_EQ_BAND_PASS:
-        b0 = alpha, b1 = 0, b2 = -alpha, a0 = 1 + alpha, a1 = -2 * c, a2 = 1 - alpha;
+        filter.bandpassQ(f, q, cookbook);
         break;
     case XVSIG_EQ_NOTCH:
-        b0 = 1, b1 = -2 * c, b2 = 1, a0 = 1 + alpha, a1 = -2 * c, a2 = 1 - alpha;
+        filter.notchQ(f, q, cookbook);
         break;
     default:
-        b0 = 1 + alpha * a, b1 = -2 * c, b2 = 1 - alpha * a, a0 = 1 + alpha / a, a1 = -2 * c, a2 = 1 - alpha / a;
+        filter.peakDbQ(f, db, q, cookbook);
     }
-    return {b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0};
 }
-} // namespace
 
 struct XvSigEq {
     int rate = 0, channels = 0;
-    std::vector<Coefficients> now, target;
-    std::vector<double> state; // 2 for each band and channel
+    std::vector<XvSigEqBand> now, target;
+    std::vector<Biquad> filters; // one for each channel, band after band
+    bool moving = false;
+
+    void apply()
+    {
+        for (size_t b = 0; b < now.size(); ++b) {
+            for (size_t c = 0; c < size_t(channels); ++c)
+                design(filters[b * size_t(channels) + c], now[b], rate);
+        }
+    }
 };
 
 XvSigResult xvSigEqCreate(int32_t sample_rate, int32_t channels, XvSigEq **eq)
@@ -86,14 +89,19 @@ XvSigResult xvSigEqSetBands(XvSigEq *eq, const XvSigEqBand *bands, int32_t count
             return fail(XVSIG_ERR_INVALID, "band %d of the equalizer is wrong", i);
     }
     return guarded([&] {
-        std::vector<Coefficients> target;
-        for (int i = 0; i < count; ++i)
-            target.push_back(design(bands[i], eq->rate));
-        if (target.size() != eq->now.size()) {
-            eq->now = target;
-            eq->state.assign(size_t(count * eq->channels) * 2, 0.0);
-        }
+        std::vector<XvSigEqBand> target(bands, bands + count);
+        for (XvSigEqBand &b : target)
+            b.q = b.q > 0 ? b.q : float(Biquad::defaultQ);
+        const bool sameTypes = target.size() == eq->now.size()
+            && std::equal(target.begin(), target.end(), eq->now.begin(), [](const XvSigEqBand &a, const XvSigEqBand &b) { return a.type == b.type; });
+        if (target.size() != eq->now.size())
+            eq->filters.assign(size_t(count * eq->channels), Biquad());
         eq->target = std::move(target);
+        eq->moving = sameTypes;
+        if (!sameTypes) {
+            eq->now = eq->target;
+            eq->apply();
+        }
         return XVSIG_OK;
     });
 }
@@ -102,30 +110,31 @@ void xvSigEqProcess(XvSigEq *eq, float *samples, int32_t frames)
 {
     if (!eq || !samples)
         return;
-    const int channels = eq->channels;
+    const size_t channels = size_t(eq->channels);
     // New settings are reached in steps of 32 frames
-    const double pace = 1 - std::exp(-32.0 / (0.01 * eq->rate));
+    const float pace = float(1 - std::exp(-32.0 / (0.01 * eq->rate)));
     for (int from = 0; from < frames; from += 32) {
         const int to = frames - from < 32 ? frames : from + 32;
-        for (size_t b = 0; b < eq->now.size(); ++b) {
-            Coefficients &k = eq->now[b];
-            const Coefficients &t = eq->target[b];
-            k.b0 += (t.b0 - k.b0) * pace, k.b1 += (t.b1 - k.b1) * pace, k.b2 += (t.b2 - k.b2) * pace;
-            k.a1 += (t.a1 - k.a1) * pace, k.a2 += (t.a2 - k.a2) * pace;
-            for (int c = 0; c < channels; ++c) {
-                double *state = &eq->state[(b * size_t(channels) + size_t(c)) * 2];
-                double s1 = state[0], s2 = state[1];
-                for (int i = from; i < to; ++i) {
-                    float &sample = samples[i * channels + c];
-                    const double x = sample, y = k.b0 * x + s1;
-                    s1 = k.b1 * x - k.a1 * y + s2;
-                    s2 = k.b2 * x - k.a2 * y;
-                    sample = float(y);
-                }
-                // Numbers that are almost 0 would make some processors very slow
-                state[0] = std::abs(s1) < 1e-30 ? 0 : s1;
-                state[1] = std::abs(s2) < 1e-30 ? 0 : s2;
+        if (eq->moving) {
+            eq->moving = false;
+            const auto approach = [&](float &v, float wanted) {
+                if (v == wanted)
+                    return;
+                const float next = v + (wanted - v) * pace;
+                v = std::abs(wanted - next) <= std::abs(wanted) * 1e-5f || next == v ? wanted : next;
+                eq->moving = true;
+            };
+            for (size_t b = 0; b < eq->now.size(); ++b) {
+                XvSigEqBand &k = eq->now[b];
+                const XvSigEqBand &t = eq->target[b];
+                approach(k.frequency, t.frequency), approach(k.gain_db, t.gain_db), approach(k.q, t.q);
             }
+            eq->apply();
+        }
+        for (size_t i = 0; i < eq->filters.size(); ++i) {
+            Biquad &filter = eq->filters[i];
+            for (size_t s = size_t(from) * channels + i % channels; s < size_t(to) * channels; s += channels)
+                samples[s] = float(filter(samples[s]));
         }
     }
 }
@@ -135,16 +144,21 @@ void xvSigEqReset(XvSigEq *eq)
     if (!eq)
         return;
     eq->now = eq->target;
-    std::fill(eq->state.begin(), eq->state.end(), 0.0);
+    eq->moving = false;
+    eq->apply();
+    for (Biquad &filter : eq->filters)
+        filter.reset();
 }
 
 double xvSigEqResponse(const XvSigEq *eq, double frequency)
 {
     if (!eq)
         return 0;
-    const std::complex<double> z = std::polar(1.0, -2 * 3.14159265358979323846 * frequency / eq->rate);
-    double gain = 1;
-    for (const Coefficients &k : eq->target)
-        gain *= std::abs((k.b0 + k.b1 * z + k.b2 * z * z) / (1.0 + k.a1 * z + k.a2 * z * z));
-    return 20 * std::log10(std::max(gain, 1e-15));
+    double db = 0;
+    for (const XvSigEqBand &band : eq->target) {
+        Biquad filter;
+        design(filter, band, eq->rate);
+        db += filter.responseDb(frequency / eq->rate);
+    }
+    return std::max(db, -300.0);
 }

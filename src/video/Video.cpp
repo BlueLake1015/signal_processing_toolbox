@@ -1,16 +1,17 @@
 // The pipeline behind XvSigVideo:
 //
-//   source -> zimg -> [ tone and gamut mapping, adjustments, LUT, noise reduction, sharpening ] -> zimg -> destination
+//   source -> zimg -> [ Little CMS: tone and gamut mapping, adjustments, LUT -> plugin: noise reduction, sharpening ] -> zimg -> destination
 //
-// The part in brackets works on float RGB planes and is left out, with the second zimg pass, when
-// there is nothing for it to do. Pictures are divided into strips, each of which goes through
-// everything at once while it is in the cache of the processor.
+// The part in brackets works on RGB and is left out, with the second zimg pass, when there is nothing
+// for it to do. Pictures are divided into strips, each of which goes through everything at once while it
+// is in the cache of the processor. Only plugins and error diffusion need the whole picture.
 #include "../common/Error.h"
 #include "../common/ThreadPool.h"
 #include "Color.h"
+#include "ColorMap.h"
 #include "FastPath.h"
-#include "Kernels.h"
 #include "Lut3D.h"
+#include "XvSignal/XvSigFilter.h"
 #include "ZimgPass.h"
 
 #include <algorithm>
@@ -23,62 +24,19 @@ using namespace xvsig;
 
 namespace {
 
-// Rows of float RGB (and alpha), with space around for filters
-class FloatPlanes {
-public:
-    static constexpr int border = 32; // values left and right of each row
-
-    void reserve(int width, int height, int rows, bool alpha)
-    {
-        const size_t stride = (size_t(width) + 15) / 16 * 16 + 2 * border;
-        const int planes = alpha ? 4 : 3;
-        // Planes that start at the same place of a memory page would get into each other's way
-        const size_t plane = stride * size_t(rows) + 64;
-        float *memory = m_memory.reserve(plane * size_t(planes));
-        m_view.format = formatInfo(XVSIG_PIX_RGBPF32);
-        m_view.width = width;
-        m_view.height = height;
-        m_view.alpha = alpha;
-        for (int p = 0; p < 4; ++p) {
-            m_view.data[p] = p < planes ? reinterpret_cast<uint8_t *>(memory + plane * size_t(p) + border) : nullptr;
-            m_view.stride[p] = p < planes ? ptrdiff_t(stride * sizeof(float)) : 0;
-        }
-    }
-    void setRows(int from, int to)
-    {
-        m_view.top = from;
-        m_view.rows = to - from;
-    }
-    const View &view() const { return m_view; }
-    int from() const { return m_view.top; }
-    int to() const { return m_view.top + m_view.rows; }
-
-    float *row(int plane, int y) const { return reinterpret_cast<float *>(m_view.row(plane, y)); }
-    // The nearest row that exists
-    const float *nearest(int plane, int y) const { return row(plane, std::clamp(y, from(), to() - 1)); }
-
-    // Repeats the first and last value of every row
-    void extend(int radius)
-    {
-        const size_t w = size_t(m_view.width);
-        for (int p = 0; p < 3; ++p) {
-            for (int y = from(); y < to(); ++y) {
-                float *v = row(p, y);
-                std::fill(v - radius, v, v[0]);
-                std::fill(v + w, v + w + size_t(radius), v[w - 1]);
-            }
-        }
-    }
-
-private:
-    AlignedBuffer<float> m_memory;
-    View m_view;
-};
-
 struct Worker {
     ZimgScratch zimg;
-    FloatPlanes planes[2];
-    AlignedBuffer<float> blur;
+    Planes strip;
+};
+
+struct DestroyFilter {
+    void operator()(XvSigFilter *f) const { xvSigFilterDestroy(f); }
+};
+using Filter = std::unique_ptr<XvSigFilter, DestroyFilter>;
+
+// The message is already stored
+struct Failure {
+    XvSigResult result;
 };
 
 // The parts of a frame that decide what has to be done
@@ -109,9 +67,8 @@ struct XvSigVideo {
     std::string description;
 
 private:
-    bool planColor(const XvSigFrame &src, const XvSigFrame &dst, const XvSigColor &from, const XvSigColor &to);
-    void planAdjustments(const XvSigColor &to);
-    void filterStrip(int y0, int y1, Worker &worker, const FloatPlanes *&result);
+    bool planLight(const XvSigFrame &src, const XvSigFrame &dst, const XvSigColor &from, const XvSigColor &to, ToneMap::Settings &light);
+    void planFilters();
     View cropped(const XvSigFrame &src) const;
 
     ThreadPool pool;
@@ -125,14 +82,12 @@ private:
     bool direct = true; // only the first pass
     bool alpha = false;
     int stripRows = 64;
-    int filterRadius = 0; // rows that the filters need around a strip
-    FloatPlanes whole; // for error diffusion, which cannot work in strips
-
-    bool useColor = false, useAdjust = false;
-    ColorStage color;
-    AdjustStage adjust;
-    LutStage lut;
-    std::vector<float> blurWeights;
+    int32_t between = 0; // format of the pictures between the passes
+    std::unique_ptr<ToneMap> exact; // instead of a table in `colors`
+    XvSigColor betweenColor{};
+    ColorMap colors;
+    std::vector<Filter> filters;
+    Planes whole[2];
 };
 
 void xvSigVideoOptionsInit(XvSigVideoOptions *o)
@@ -219,126 +174,60 @@ static double destinationPeak(const XvSigFrame &frame, int transfer, double sdrW
     return expand ? std::max(source, 1000.0) : source;
 }
 
-// Decides if the light itself changes, and fills the tables for it. zimg could do a part of this, but
-// calculates the exact power functions for every pixel, which takes ten times as long.
-bool XvSigVideo::planColor(const XvSigFrame &src, const XvSigFrame &dst, const XvSigColor &from, const XvSigColor &to)
+// Decides if the light needs more than another transfer function and other primaries, which zimg can do
+bool XvSigVideo::planLight(const XvSigFrame &src, const XvSigFrame &dst, const XvSigColor &from, const XvSigColor &to, ToneMap::Settings &light)
 {
-    const double white = options.sdr_white;
     const bool sdrSource = !isHdr(from.transfer) && from.transfer != XVSIG_TRANSFER_LINEAR;
-    const double in = sourcePeak(src, from.transfer, white);
-    bool expand = options.inverse_tone_map != XVSIG_INVERSE_NONE && isHdr(to.transfer) && sdrSource;
-    const double out = destinationPeak(dst, to.transfer, white, in, expand);
-    const bool compress = in > out * 1.001;
-    expand = expand && out > in;
-    if (sameLight(from, to) && !compress)
+    light.white = double(options.sdr_white);
+    light.in = sourcePeak(src, from.transfer, light.white);
+    const bool wanted = options.inverse_tone_map != XVSIG_INVERSE_NONE && isHdr(to.transfer) && sdrSource;
+    light.out = destinationPeak(dst, to.transfer, light.white, light.in, wanted);
+    const bool compress = light.in > light.out * 1.001, expand = wanted && light.out > light.in;
+    light.from = from.primaries;
+    light.to = to.primaries;
+    light.toneMap = compress || expand;
+    light.curve = options.tone_map;
+    light.whiten = options.highlight_desaturation;
+    light.gamut = from.primaries != to.primaries && isWideGamut(from.primaries) && to.primaries != XVSIG_PRIMARIES_BT2020;
+    light.gamutMap = options.gamut_map;
+    // Without a curve, zimg can cut off colours as well, except in float, which has no limits
+    if (!light.toneMap && (!light.gamut || (light.gamutMap == XVSIG_GAMUT_CLIP && !formatInfo(dst.format)->isFloat())))
         return false;
-
+    if (!light.toneMap)
+        light.in = light.out = std::max(light.in, light.out);
     static const char *const names[] = {"BT.2390", "BT.2446 A", "Hable", "Reinhard", "Mobius", "clip"};
-    char text[80] = "colour";
-    color.toneMap = compress || expand;
-    color.inPeak = float(in / white);
-    if (color.toneMap) {
-        const auto curve = [&](double nits) {
-            return compress ? toneCurve(options.tone_map, nits, in, out) : inverseToneCurve(options.inverse_tone_map, nits, in, out);
-        };
-        // Near black the ratio is that of the first step of the table
-        color.gain.fill([&](double x) { return x < 1e-9 ? curve(1e-9 * in) / (1e-9 * in) : curve(x * in) / (x * in); });
-        color.peakGain = float(curve(in) / in);
-        const double start = nitsToPq(out / 2), end = nitsToPq(in);
-        color.whiten.fill([&](double x) {
-            const double t = compress ? std::clamp((nitsToPq(x * in) - start) / (end - start), 0.0, 1.0) : 0;
-            return options.highlight_desaturation * t * t * (3 - 2 * t);
-        });
-        std::snprintf(text, sizeof(text), "%s %.0f -> %.0f cd/m2", compress ? names[options.tone_map] : "inverse BT.2446 A", in, out);
-    }
-    description += std::string(" | ") + text;
-
-    const Matrix3 matrix = primariesMatrix(from.primaries, to.primaries);
-    const std::array<double, 3> luma = lumaWeights(to.primaries);
-    for (size_t i = 0; i < 3; ++i) {
-        color.luma[i] = float(luma[i]);
-        for (size_t j = 0; j < 3; ++j)
-            color.matrix[i * 3 + j] = float(matrix[i][j]);
-    }
-    color.compress = options.gamut_map == XVSIG_GAMUT_COMPRESS;
-    color.desaturate = options.gamut_map != XVSIG_GAMUT_CLIP && from.primaries != to.primaries && isWideGamut(from.primaries)
-        && to.primaries != XVSIG_PRIMARIES_BT2020;
-
-    color.decode = from.transfer != XVSIG_TRANSFER_LINEAR;
-    color.ootf = from.transfer == XVSIG_TRANSFER_HLG;
-    color.light.fill([&](double x) { return decodeTransfer(from.transfer, x) * (from.transfer == XVSIG_TRANSFER_PQ ? 10000 / white : 1); });
-    if (color.ootf) {
-        // Display light Y = scene light ^ 1.2 on a display with 1000 cd/m2
-        color.ootfGain.fill([&](double x) { return std::pow(x, 1.2 - 1) * 1000 / white; });
-        const std::array<double, 3> scene = lumaWeights(from.primaries);
-        for (size_t i = 0; i < 3; ++i)
-            color.sceneLuma[i] = float(scene[i]);
-    }
-    const bool linear = to.transfer == XVSIG_TRANSFER_LINEAR;
-    const double top = linear ? 10000 / white : out / white;
-    color.outPeak = float(top);
-    color.encode = !linear;
-    color.inverseOotf = to.transfer == XVSIG_TRANSFER_HLG;
-    if (color.inverseOotf) {
-        color.inverseOotfGain.fill([&](double x) { return std::pow(std::max(x, 1e-9), (1 - 1.2) / 1.2); });
-    }
-    if (to.transfer == XVSIG_TRANSFER_PQ)
-        color.transfer.fill([&](double x) { return nitsToPq(x * out); });
-    else
-        color.transfer.fill([&](double x) { return encodeTransfer(to.transfer, x); });
+    char text[80] = " | colour";
+    if (light.toneMap)
+        std::snprintf(text, sizeof(text), " | %s %.0f -> %.0f cd/m2", compress ? names[options.tone_map] : "inverse BT.2446 A", light.in, light.out);
+    description += text;
     return true;
 }
 
-void XvSigVideo::planAdjustments(const XvSigColor &to)
+// Noise reduction and sharpening are done by the OpenCV plugin
+void XvSigVideo::planFilters()
 {
-    useAdjust = options.brightness != 0 || options.contrast != 1 || options.saturation != 1 || options.hue != 0 || options.gamma != 1;
-    if (useAdjust) {
-        // Rotates and scales the colour differences, as the controls of a television do
-        const double r = lumaWeights(to.primaries)[0], b = lumaWeights(to.primaries)[2], g = 1 - r - b;
-        const Matrix3 yuv = {{{r, g, b},
-                              {-r / (2 - 2 * b), -g / (2 - 2 * b), 0.5},
-                              {0.5, -g / (2 - 2 * r), -b / (2 - 2 * r)}}};
-        const Matrix3 rgb = {{{1, 0, 2 - 2 * r}, {1, -(2 - 2 * b) * b / g, -(2 - 2 * r) * r / g}, {1, 2 - 2 * b, 0}}};
-        const double angle = options.hue * 3.14159265358979323846 / 180, c = std::cos(angle) * options.saturation,
-                     s = std::sin(angle) * options.saturation;
-        const Matrix3 m = multiply(rgb, multiply({{{1, 0, 0}, {0, c, -s}, {0, s, c}}}, yuv));
-        for (size_t i = 0; i < 9; ++i)
-            adjust.matrix[i] = float(m[i / 3][i % 3]);
-        adjust.scale = options.contrast;
-        adjust.offset = 0.5f - 0.5f * options.contrast + options.brightness;
-        adjust.power = 1 / options.gamma;
-        description += " | adjust";
-    }
-    lut = {};
-    if (options.lut && options.lut_strength > 0) {
-        lut.size = options.lut->size;
-        lut.data = options.lut->data.data();
-        std::copy_n(options.lut->low, 3, lut.low);
-        std::copy_n(options.lut->high, 3, lut.high);
-        lut.strength = options.lut_strength;
-        description += " | 3D LUT";
-    }
-    filterRadius = 0;
-    if (options.denoise > 0) {
-        filterRadius += denoiseRadius;
-        description += " | denoise";
-    }
-    blurWeights.clear();
-    if (options.sharpen == XVSIG_SHARPEN_CAS && options.sharpen_amount > 0) {
-        filterRadius += 1;
-        description += " | CAS";
-    } else if (options.sharpen == XVSIG_SHARPEN_UNSHARP && options.sharpen_amount != 0) {
-        const int radius = int(std::ceil(options.sharpen_radius * 3));
-        double sum = 0;
-        for (int i = 0; i <= radius; ++i) {
-            const double w = std::exp(-0.5 * i * i / double(options.sharpen_radius) / options.sharpen_radius);
-            blurWeights.push_back(float(w));
-            sum += i ? 2 * w : w;
+    filters.clear();
+    const auto add = [&](const char *operation, std::initializer_list<std::pair<const char *, std::string>> params) {
+        XvSigFilter *created = nullptr;
+        XvSigResult result = xvSigFilterCreate(operation, "opencv", nullptr, &created);
+        filters.emplace_back(created);
+        for (const auto &p : params) {
+            if (result == XVSIG_OK)
+                result = xvSigFilterSet(created, p.first, p.second.c_str());
         }
-        for (float &w : blurWeights)
-            w = float(w / sum);
-        filterRadius += radius;
-        description += " | unsharp mask";
+        if (result != XVSIG_OK)
+            throw Failure{result};
+    };
+    if (options.denoise > 0) {
+        add("denoise", {{"method", "bilateral"}, {"strength", std::to_string(options.denoise)}});
+        description += " | OpenCV denoise";
+    }
+    if (options.sharpen == XVSIG_SHARPEN_CAS && options.sharpen_amount > 0) {
+        add("sharpen", {{"method", "cas"}, {"strength", std::to_string(options.sharpen_amount)}});
+        description += " | OpenCV CAS";
+    } else if (options.sharpen == XVSIG_SHARPEN_UNSHARP && options.sharpen_amount != 0) {
+        add("sharpen", {{"method", "unsharp"}, {"amount", std::to_string(options.sharpen_amount)}, {"radius", std::to_string(options.sharpen_radius)}});
+        description += " | OpenCV unsharp mask";
     }
 }
 
@@ -387,12 +276,20 @@ void XvSigVideo::plan(const XvSigFrame &src, const XvSigFrame &dst)
     }
     settings.dither = out.isFloat() ? int(XVSIG_DITHER_NONE) : options.dither;
     settings.sdrWhite = options.sdr_white;
-    settings.fast = options.fast != 0;
 
     description = "zimg";
-    useColor = planColor(src, dst, from, to);
-    planAdjustments(to);
-    direct = !useColor && !useAdjust && !lut.size && !filterRadius;
+    colors.clear();
+    exact.reset();
+    ToneMap::Settings light;
+    const bool table = planLight(src, dst, from, to, light);
+    const bool adjust = options.brightness != 0 || options.contrast != 1 || options.saturation != 1 || options.hue != 0 || options.gamma != 1;
+    const bool useLut = options.lut && options.lut_strength > 0;
+    if (adjust)
+        description += " | adjust";
+    if (useLut)
+        description += " | 3D LUT";
+    planFilters();
+    direct = !table && !adjust && !useLut && filters.empty();
     alpha = in.alpha && out.alpha;
 
     fast = {};
@@ -414,98 +311,48 @@ void XvSigVideo::plan(const XvSigFrame &src, const XvSigFrame &dst)
         first.configure(start, target, settings);
         return;
     }
-    // Between the passes: RGB in the colours of the source, which our stage changes to those of the destination
-    ZimgPass::Side middle = target;
-    middle.format = formatInfo(XVSIG_PIX_RGBPF32);
-    middle.color.matrix = 0;
-    middle.color.range = XVSIG_RANGE_FULL;
+    // Between the passes: RGB in the colours of the source, which the table changes to those of the
+    // destination, or in those from the beginning. A table cannot follow the hard border of a gamut.
+    // Graphics without HDR need that: there libplacebo looks at every pixel, in linear light.
+    const bool more = adjust || useLut || !filters.empty();
+    const bool pixels = table && !more && !light.toneMap && light.gamutMap != XVSIG_GAMUT_COMPRESS;
+    betweenColor = {0, to.transfer, to.primaries, XVSIG_RANGE_FULL, XVSIG_CHROMA_LEFT};
+    if (pixels)
+        betweenColor.transfer = XVSIG_TRANSFER_LINEAR;
+    else if (table && !more && to.transfer == XVSIG_TRANSFER_LINEAR)
+        betweenColor.transfer = XVSIG_TRANSFER_PQ; // whose steps are even; the second pass does the rest
+    XvSigColor before = betweenColor;
+    if (table) {
+        // The steps of a table have to be even for the eye, which those of linear light are not
+        before.transfer = pixels ? int32_t(XVSIG_TRANSFER_LINEAR) : from.transfer == XVSIG_TRANSFER_LINEAR ? int32_t(XVSIG_TRANSFER_PQ) : from.transfer;
+        before.primaries = from.primaries;
+    }
+    if (pixels) {
+        exact = std::make_unique<ToneMap>(light, pool);
+    } else if (table) {
+        const double highest = before.transfer == XVSIG_TRANSFER_PQ ? double(pl_hdr_rescale(PL_HDR_NITS, PL_HDR_PQ, float(light.in))) : 1;
+        colors.addLight(before, betweenColor, light, highest, pool);
+    }
+    if (adjust)
+        colors.addAdjustments(options, to.primaries);
+    if (useLut)
+        colors.addLut(*options.lut, options.lut_strength);
+    between = XVSIG_PIX_RGBPF32;
+    if (!colors.empty()) {
+        between = colors.finish(filters.empty() && !out.isFloat());
+        description += std::string(" | ") + colors.library();
+    }
+
+    const FormatInfo *rgb = formatInfo(between);
     ZimgPass::Settings rest = settings;
     rest.cropX = rest.cropY = 0, rest.cropWidth = dst.width, rest.cropHeight = dst.height;
-    second.configure(middle, target, rest);
-    if (useColor) {
-        middle.color.transfer = from.transfer;
-        middle.color.primaries = from.primaries;
-    }
+    second.configure({rgb, betweenColor, dst.width, dst.height, alpha}, target, rest);
     settings.dither = XVSIG_DITHER_NONE;
-    first.configure(start, middle, settings);
+    first.configure(start, {rgb, before, dst.width, dst.height, alpha}, settings);
     description += " | zimg";
 }
 
 // ---- processing ------------------------------------------------------------------------------
-
-// Everything between the two passes. The rows of the result include those around the strip that the
-// second pass needs.
-void XvSigVideo::filterStrip(int y0, int y1, Worker &worker, const FloatPlanes *&result)
-{
-    const size_t n = size_t(destination.width);
-    FloatPlanes *now = &worker.planes[0], *next = &worker.planes[1];
-    for (int y = now->from(); y < now->to(); ++y) {
-        float *r = now->row(0, y), *g = now->row(1, y), *b = now->row(2, y);
-        if (useColor)
-            colorRow(color, r, g, b, n);
-        if (useAdjust)
-            adjustRow(adjust, r, g, b, n);
-        if (lut.size)
-            lutRow(lut, r, g, b, n);
-    }
-
-    const auto advance = [&] {
-        if (alpha) {
-            for (int y = next->from(); y < next->to(); ++y)
-                std::memcpy(next->row(3, y), now->row(3, y), n * sizeof(float));
-        }
-        std::swap(now, next);
-    };
-    int radius = filterRadius;
-    const auto shrink = [&](int by) {
-        radius -= by;
-        next->setRows(std::max(y0 - radius, 0), std::min(y1 + radius, int(destination.height)));
-        now->extend(by);
-    };
-    if (options.denoise > 0) {
-        shrink(denoiseRadius);
-        for (int y = next->from(); y < next->to(); ++y) {
-            const float *rows[3][5];
-            float *out[3];
-            for (int p = 0; p < 3; ++p) {
-                for (int k = 0; k < 5; ++k)
-                    rows[p][k] = now->nearest(p, y + k - 2);
-                out[p] = next->row(p, y);
-            }
-            denoiseRow(rows, out, n, options.denoise);
-        }
-        advance();
-    }
-    if (radius > 0 && blurWeights.empty()) {
-        shrink(1);
-        for (int p = 0; p < 3; ++p) {
-            for (int y = next->from(); y < next->to(); ++y) {
-                const float *rows[3] = {now->nearest(p, y - 1), now->nearest(p, y), now->nearest(p, y + 1)};
-                casRow(rows, next->row(p, y), n, options.sharpen_amount);
-            }
-        }
-        advance();
-    } else if (radius > 0) {
-        const int size = int(blurWeights.size()) - 1;
-        shrink(size);
-        const size_t border = FloatPlanes::border;
-        float *blurred = worker.blur.reserve(2 * (n + 2 * border + 16)) + border, *smooth = blurred + (n + 2 * border + 15) / 16 * 16;
-        const float *rows[31];
-        for (int p = 0; p < 3; ++p) {
-            for (int y = next->from(); y < next->to(); ++y) {
-                for (int k = -size; k <= size; ++k)
-                    rows[k + size] = now->nearest(p, y + k);
-                blurColumns(rows, blurred, n, blurWeights.data(), size);
-                std::fill(blurred - size, blurred, blurred[0]);
-                std::fill(blurred + n, blurred + n + size, blurred[n - 1]);
-                blurRow(blurred, smooth, n, blurWeights.data(), size);
-                unsharpRow(now->row(p, y), smooth, next->row(p, y), n, options.sharpen_amount);
-            }
-        }
-        advance();
-    }
-    result = now;
-}
 
 void XvSigVideo::run(const XvSigFrame &src, const XvSigFrame &dst)
 {
@@ -549,35 +396,53 @@ void XvSigVideo::run(const XvSigFrame &src, const XvSigFrame &dst)
         forStrips(first.canSplit(), [&](int y0, int y1, Worker &worker) { first.run(y0, y1, in, out, worker.zimg); });
         return;
     }
-
-    // If the last step has to see the whole picture, everything before it still works in strips
-    const bool collect = !second.canSplit();
-    if (collect) {
-        whole.reserve(dst.width, height, height, alpha);
-        whole.setRows(0, height);
+    if (filters.empty() && second.canSplit()) {
+        forStrips(first.canSplit(), [&](int y0, int y1, Worker &worker) {
+            const int from = std::max(y0 - second.margin(), 0), to = std::min(y1 + second.margin(), height);
+            worker.strip.reserve(between, dst.width, height, from, to, alpha);
+            const View &rows = worker.strip.view();
+            first.run(from, to, in, rows, worker.zimg);
+            for (int y = from; exact && y < to; ++y)
+                exact->run(reinterpret_cast<float *>(rows.row(0, y)), reinterpret_cast<float *>(rows.row(1, y)), reinterpret_cast<float *>(rows.row(2, y)), size_t(dst.width));
+            if (!colors.empty())
+                colors.run(rows);
+            second.run(y0, y1, rows, out, worker.zimg);
+        });
+        return;
     }
+
+    whole[0].reserve(between, dst.width, height, 0, height, alpha);
+    if (!filters.empty())
+        whole[1].reserve(between, dst.width, height, 0, height, alpha);
     forStrips(first.canSplit(), [&](int y0, int y1, Worker &worker) {
-        const int extra = collect ? 0 : second.margin();
-        const int from = std::max(y0 - extra, 0), to = std::min(y1 + extra, height);
-        const int top = std::max(from - filterRadius, 0), bottom = std::min(to + filterRadius, height);
-        worker.planes[0].reserve(dst.width, height, bottom - top, alpha);
-        worker.planes[0].setRows(top, bottom);
-        if (filterRadius)
-            worker.planes[1].reserve(dst.width, height, bottom - top, alpha);
-        first.run(top, bottom, in, worker.planes[0].view(), worker.zimg);
-        const FloatPlanes *result = nullptr;
-        filterStrip(from, to, worker, result);
-        if (!collect) {
-            second.run(y0, y1, result->view(), out, worker.zimg);
+        View rows = whole[0].view();
+        first.run(y0, y1, in, rows, worker.zimg);
+        for (int y = y0; exact && y < y1; ++y)
+            exact->run(reinterpret_cast<float *>(rows.row(0, y)), reinterpret_cast<float *>(rows.row(1, y)), reinterpret_cast<float *>(rows.row(2, y)), size_t(dst.width));
+        if (colors.empty())
             return;
-        }
-        for (int p = 0; p < (alpha ? 4 : 3); ++p) {
-            for (int y = y0; y < y1; ++y)
-                std::memcpy(whole.row(p, y), result->row(p, y), size_t(dst.width) * sizeof(float));
-        }
+        for (int p = 0; p < 4; ++p)
+            rows.data[p] = rows.data[p] ? rows.row(p, y0) : nullptr;
+        rows.rows = y1 - y0;
+        colors.run(rows);
     });
-    if (collect)
-        second.run(0, height, whole.view(), out, workers[0].zimg);
+    int now = 0;
+    for (const Filter &filter : filters) {
+        XvSigFrame frames[2] = {};
+        for (int i = 0; i < 2; ++i) {
+            const View &v = whole[i].view();
+            frames[i].width = v.width, frames[i].height = v.height, frames[i].format = between, frames[i].color = betweenColor;
+            for (int p = 0; p < 3; ++p)
+                frames[i].data[p] = v.data[p], frames[i].stride[p] = v.stride[p];
+        }
+        const XvSigResult result = xvSigFilterVideo(filter.get(), &frames[now], nullptr, &frames[1 - now]);
+        if (result != XVSIG_OK)
+            throw Failure{result};
+        now = 1 - now;
+    }
+    View result = whole[now].view();
+    result.data[3] = whole[0].view().data[3]; // filters leave alpha alone
+    forStrips(second.canSplit(), [&](int y0, int y1, Worker &worker) { second.run(y0, y1, result, out, worker.zimg); });
 }
 
 // ---- interface -------------------------------------------------------------------------------
@@ -628,6 +493,8 @@ XvSigResult xvSigVideoProcess(XvSigVideo *video, const XvSigFrame *src, const Xv
     try {
         video->run(*src, *dst);
         return XVSIG_OK;
+    } catch (const Failure &e) {
+        return e.result;
     } catch (const std::bad_alloc &) {
         return fail(XVSIG_ERR_NOMEM, "out of memory");
     } catch (const std::invalid_argument &e) {

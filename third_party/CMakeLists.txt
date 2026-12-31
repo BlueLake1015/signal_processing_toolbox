@@ -94,7 +94,7 @@ elseif(XVSIG_ARM32)
   target_compile_definitions(xvsig_yuv PRIVATE LIBYUV_NEON=1)
 endif()
 
-# ---- Highway: the vector code of our own filters -------------------------
+# ---- Highway: reads and writes interleaved pixels --------------------------
 set(_hwy "${CMAKE_CURRENT_SOURCE_DIR}/highway")
 add_library(xvsig_hwy STATIC "${_hwy}/hwy/abort.cc" "${_hwy}/hwy/aligned_allocator.cc" "${_hwy}/hwy/per_target.cc"
                              "${_hwy}/hwy/targets.cc")
@@ -113,6 +113,19 @@ add_library(xvsig_lcms2 STATIC ${_lcms_sources})
 target_include_directories(xvsig_lcms2 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lcms2/include"
                                        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/lcms2/src")
 target_compile_definitions(xvsig_lcms2 PUBLIC CMS_NO_REGISTER_KEYWORD)
+
+# ---- libplacebo: tone curves and gamut mapping ---------------------------
+# Only its colour mathematics, which runs on the processor. The plugin contains the renderer for the GPU.
+# config/placebo contains what its own build system would generate, for the version of the submodule.
+set(_placebo "${PROJECT_SOURCE_DIR}/plugins/third_party/libplacebo/src")
+add_library(xvsig_placebo STATIC "${_placebo}/colorspace.c" "${_placebo}/common.c" "${_placebo}/gamut_mapping.c" "${_placebo}/tone_mapping.c")
+target_compile_definitions(xvsig_placebo PUBLIC PL_STATIC)
+target_include_directories(xvsig_placebo SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/config/placebo" "${_placebo}/include" PRIVATE "${_placebo}")
+if(MSVC)
+  target_compile_options(xvsig_placebo PRIVATE /std:c11 /experimental:c11atomics /utf-8 "/FI${CMAKE_CURRENT_SOURCE_DIR}/config/placebo/msvc.h")
+else()
+  target_compile_definitions(xvsig_placebo PRIVATE _GNU_SOURCE)
+endif()
 
 # ---- libsamplerate: sample rate conversion -------------------------------
 set(_src "${CMAKE_CURRENT_SOURCE_DIR}/libsamplerate")
@@ -149,6 +162,10 @@ add_library(xvsig_stretch INTERFACE)
 target_include_directories(xvsig_stretch SYSTEM INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/signalsmith-stretch/include"
                                                           "${CMAKE_CURRENT_SOURCE_DIR}/signalsmith-linear/include")
 
+# ---- Signalsmith DSP: filters and envelopes (header only) ----------------
+add_library(xvsig_dsp INTERFACE)
+target_include_directories(xvsig_dsp SYSTEM INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/signalsmith-dsp/include")
+
 add_library(xvsig_third_party INTERFACE)
-target_link_libraries(xvsig_third_party INTERFACE xvsig_zimg xvsig_yuv xvsig_hwy xvsig_lcms2 xvsig_samplerate
-                                                  xvsig_speexdsp xvsig_ebur128 xvsig_pffft xvsig_stretch)
+target_link_libraries(xvsig_third_party INTERFACE xvsig_zimg xvsig_yuv xvsig_hwy xvsig_lcms2 xvsig_placebo xvsig_samplerate
+                                                  xvsig_speexdsp xvsig_ebur128 xvsig_pffft xvsig_stretch xvsig_dsp)

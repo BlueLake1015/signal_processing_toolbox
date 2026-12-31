@@ -63,6 +63,106 @@ library passed its tests on this system.
 `zimg`, `libyuv`, `xvsignal`, `lcms2`, `libsamplerate`, `signalsmith`, `speexdsp`, `libebur128` and
 `pffft` are inside XvSignal itself. All others are plugins.
 
+## Versions, and how they are linked
+
+Everything is compiled from source and linked statically, so that a plugin is one file with its library
+inside. Only ONNX Runtime and GStreamer are not.
+
+| | Libraries |
+|---|---|
+| Inside XvSignal, compiled with it | zimg 3.0.6, libyuv 2026-12-28, Little CMS 2.20, libsamplerate 0.2.2, Signalsmith Stretch 1.4.0, SpeexDSP 1.2.1, libebur128 1.2.6, pffft 1.3.2 |
+| Plugins, library compiled with them | r8brain 6.5, sonic 2026-03-14, Rubber Band 4.0.0, RNNoise 0.2, DaisySP 2026-09-28, vid.stab 1.1.2, znedi3 r3.3, libultrahdr 2.0.2, SSIMULACRA 2 2.1, JUCE 9.0.7 |
+| Plugins, library consists of headers | Piccante 2026-12-16, VkFFT 1.3.4, AVIR 3.1, CImg 4.1.0, stb 2026-08-02, miniaudio 0.11.26, Q 1.5.5 |
+| Plugins, static library built before by vcpkg | FFmpeg 9.1, OpenCV 4.14.0, OpenColorIO 2.6.0, OpenImageIO 3.2.1.2, libvips 8.19.0, Leptonica 1.87.0, libwebp 1.6.0, Simd 7.2.165, ncnn 2026-10-20, soxr 0.1.3, SoundTouch 2.4.1, Bungee 2.4.43, KISS FFT 131.2.0, liquid-dsp 1.8.4, FFTW 3.3.11, KFR 6.3.1, aubio 2024-01-03, VMAF 3.2.1 (for Windows by `get_libraries.sh`) |
+| Plugins, static library built before by `get_libraries.sh` | libplacebo 7.387.0, webrtc-audio-processing 2.1, ImageMagick 7.1.2-39, DeepFilterNet 0.5.7 (commit `7b14b89`), Faust 2.95.5 |
+| Official binary, next to the plugin | ONNX Runtime 1.32.0, for Android 1.27.0 |
+| Installed on the system | GStreamer 1.x |
+
+The submodules, `plugins/vcpkg.json` with the vcpkg commit in `scripts/get_libraries.*`, and
+`scripts/downloads.txt` fix these versions.
+
+## Libraries that these need
+
+They are inside XvSignal or the plugins, too. "Android" is arm64.
+
+| Library | Purpose | Needed by | Licence | Linux | Windows | Android |
+|---|---|---|---|---|---|---|
+| [Highway](https://github.com/google/highway) 1.4.0 | Vector code for SSE4, AVX2, AVX-512 and NEON | XvSignal, `ssimulacra2` | Apache-2.0 OR BSD-3-Clause | yes | yes | yes |
+| [signalsmith-linear](https://github.com/Signalsmith-Audio/linear) 0.6.6 | Fourier transform and vectors | `signalsmith` | MIT | yes | yes | yes |
+| [zlib](https://www.zlib.net/) 1.4 | Compression | libpng, libtiff, minizip-ng, GLib, `opencv`, `openimageio`, `leptonica`, `imagemagick` | Zlib | yes | yes | yes |
+| [liblzma](https://tukaani.org/xz/) 5.8.5 | Compression | libtiff, minizip-ng | 0BSD | yes | yes | yes |
+| [zstd](https://github.com/facebook/zstd) 1.6.0 | Compression | OpenEXR, minizip-ng | BSD-3-Clause OR GPL-2.0-only | yes | yes | yes |
+| [bzip2](https://sourceware.org/bzip2/) 1.0.8 | Compression | minizip-ng | bzip2-1.0.6 | yes | yes | yes |
+| [libdeflate](https://github.com/ebiggers/libdeflate) 1.27 | Compression | OpenEXR | MIT | yes | yes |  |
+| [libjpeg-turbo](https://libjpeg-turbo.org/) 3.2.2 | JPEG files | libtiff, `openimageio`, `leptonica`, `ultrahdr`, `vips`, `imagemagick` | BSD-3-Clause AND IJG | yes | yes | yes |
+| [libpng](https://github.com/pnggroup/libpng) 1.6.59 | PNG files | `openimageio`, `leptonica`, `vips`, `imagemagick` | libpng-2.0 | yes | yes | yes |
+| [libtiff](https://libtiff.gitlab.io/libtiff/) 4.7.2 | TIFF files | `openimageio`, `leptonica`, `imagemagick` | libtiff | yes | yes | yes |
+| [libwebp](https://github.com/webmproject/libwebp) 1.6.0 | WebP files | `webp`, `openimageio`, `vips`, `imagemagick` | BSD-3-Clause | yes | yes | yes |
+| [OpenEXR](https://www.openexr.com) 3.5.5 | EXR files | `openimageio` | BSD-3-Clause | yes | yes |  |
+| [OpenJPH](https://github.com/aous72/OpenJPH) 0.32.0 | JPEG 2000 compression in EXR files | OpenEXR | BSD-2-Clause | yes | yes |  |
+| [Imath](https://github.com/AcademySoftwareFoundation/Imath) 3.2.3 | Vectors, and numbers of 16 bit | OpenEXR, `opencolorio` | BSD-3-Clause | yes | yes | yes |
+| [minizip-ng](https://github.com/zlib-ng/minizip-ng) 4.1.0 | Colour configurations in archives | `opencolorio` | Zlib | yes | yes | yes |
+| [OpenSSL](https://www.openssl.org) 3.5.10 | Encryption of archives. On Windows the system does it | minizip-ng | Apache-2.0 | yes |  | yes |
+| [yaml-cpp](https://github.com/jbeder/yaml-cpp) 0.9.0 | Reads colour configurations | `opencolorio` | MIT | yes | yes | yes |
+| [Expat](https://github.com/libexpat/libexpat) 2.11.0 | Reads XML | `opencolorio`, `vips` | MIT | yes | yes | yes |
+| [pystring](https://github.com/imageworks/pystring) 1.2.0 | Text functions | `opencolorio` | BSD-3-Clause | yes | yes | yes |
+| [sse2neon](https://github.com/DLTcollab/sse2neon) 1.9.1 | SSE code on ARM | `opencolorio` | MIT |  |  | yes |
+| [OpenColorIO](https://opencolorio.org/) 2.6.0 | Colour spaces | `opencolorio`, `openimageio` | BSD-3-Clause | yes | yes | yes |
+| [fmt](https://github.com/fmtlib/fmt) 12.2.1 | Text formatting | `openimageio` | MIT | yes | yes |  |
+| [robin-map](https://github.com/Tessil/robin-map) 1.4.1 | Hash tables | `openimageio` | MIT | yes | yes |  |
+| [cpu_features](https://github.com/google/cpu_features) 0.11.0 | Detects the processor | `opencv` | Apache-2.0 |  |  | yes |
+| [image_io](https://github.com/google/libultrahdr/tree/main/third_party/image_io) | Metadata in JPEG files | `ultrahdr` | Apache-2.0 | yes | yes | yes |
+| [Little CMS](https://github.com/mm2/Little-CMS) 2.19.1 | ICC profiles. XvSignal and `ssimulacra2` contain 2.20 | `vips`, `imagemagick` | MIT | yes |  |  |
+| [GLib](https://docs.gtk.org/glib/) 2.90.3 | Objects, threads and files | `vips` | LGPL-2.1-or-later | yes |  |  |
+| [libffi](https://github.com/libffi/libffi) 3.8.2 | Function calls at run time | GLib | MIT | yes |  |  |
+| [PCRE2](https://github.com/PCRE2Project/pcre2) 10.50 | Regular expressions | GLib | BSD-3-Clause | yes |  |  |
+| [glslang](https://github.com/KhronosGroup/glslang) 16.7.0 | Compiles shaders for the GPU | `libplacebo`, `ncnn`, `vkfft` | BSD-3-Clause and others | yes | yes |  |
+| [Vulkan headers](https://github.com/KhronosGroup/Vulkan-Headers) 1.4.363 | Access to the GPU | `libplacebo`, `ncnn`, `vkfft` | Apache-2.0 OR MIT | yes | yes |  |
+| [fast_float](https://github.com/fastfloat/fast_float) | Reads numbers | `libplacebo` | Apache-2.0 OR MIT OR BSL-1.0 | yes | yes |  |
+| [graphengine](https://github.com/sekrit-twc/graphengine) | Processes a picture in strips | `znedi3` | WTFPL | yes | yes |  |
+| [Eigen](https://eigen.tuxfamily.org) 5.0.1 | Matrices | `bungee` | MPL-2.0 | yes | yes | yes |
+| [pffft](https://bitbucket.org/jpommier/pffft/) 1.0.0 | Fourier transform. XvSignal contains 1.3.2 | `bungee` | BSD-like (FFTPACK) | yes | yes | yes |
+| [KISS FFT](https://github.com/mborgerding/kissfft) 131.2.0 | Fourier transform | `kissfft`, `onnxruntime` | BSD-3-Clause | yes | yes | yes |
+| [Cycfi infra](https://github.com/cycfi/infra) 2026-10-09 | Basic C++ classes | `q` | MIT | yes | yes | yes |
+| [Abseil](https://github.com/abseil/abseil-cpp) 20240722.0 | Basic C++ classes | `webrtc` | Apache-2.0 | yes | yes |  |
+| About 100 Rust crates, such as [tract](https://github.com/sonos/tract) 0.21.4 | Neural network, Fourier transform, reading the model | `deepfilter` | MIT, Apache-2.0 and similar | yes | yes |  |
+
+Some libraries also contain code of others in their own source. All licence texts are installed in
+`share/doc/XvSignal/licenses`, see [PLUGINS.md](PLUGINS.md).
+
+## Needed on the computer
+
+XvSignal itself and all other plugins need only the operating system, on Linux with `libstdc++`.
+
+| Plugin | Needs |
+|---|---|
+| `libplacebo`, `vkfft` | A driver for Vulkan, which brings the Vulkan loader |
+| `ncnn` | Linux: `libgomp`. Windows: `vcomp140.dll` of the Visual C++ Redistributable. Uses Vulkan if it is there |
+| `onnxruntime` | Its ONNX Runtime file next to it. Windows: the Visual C++ Redistributable |
+| `gstreamer` | GStreamer 1.x with its plugins |
+
+## Neural networks and shaders
+
+| File | Purpose | Plugin | Licence |
+|---|---|---|---|
+| [`realesr-animevideov3-*`, `realesrgan-*`](https://github.com/xinntao/Real-ESRGAN) | Upscaling | `ncnn` | BSD-3-Clause |
+| [`rife-v4.6`](https://github.com/nihui/rife-ncnn-vulkan) | Pictures in between | `ncnn` | MIT |
+| [`gtcrn.onnx`](https://github.com/Xiaobin-Rong/gtcrn) | Voices without noise | `onnxruntime` | MIT |
+| [`DeepFilterNet3_onnx.tar.gz`](https://github.com/Rikorose/DeepFilterNet) | Voices without noise | `deepfilter` | MIT OR Apache-2.0 |
+| [RNNoise data](https://media.xiph.org/rnnoise/models/) | Voices without noise; compiled into the plugin | `rnnoise` | BSD-3-Clause |
+| [`nnedi3_weights.bin`](https://github.com/sekrit-twc/znedi3) | Fills in rows | `znedi3` | GPL-2.0-only |
+| [`FSR.glsl`](https://gist.github.com/agyild/82219c545228d70c5604f865ce0b0ce5) | AMD FSR: upscaling | `libplacebo` | MIT |
+| [`NVScaler.glsl`, `NVSharpen.glsl`](https://gist.github.com/agyild/7e8951915b2bf24526a9343d951db214) | NVIDIA Image Scaling: upscaling, sharpening | `libplacebo` | MIT |
+| [`Anime4K_*.glsl`](https://github.com/bloc97/Anime4K) | Upscaling and repair of drawn films | `libplacebo` | MIT |
+| [`hdr-toys`](https://github.com/natural-harmonia-gropius/hdr-toys) | HDR to SDR | `libplacebo` | MIT |
+| [PBR Neutral](https://github.com/KhronosGroup/ToneMapping) | Tone mapping with natural colours; not installed, stays in `plugins/third_party` | `opencolorio` | Apache-2.0 |
+
+## Only for building
+
+None of these end up in a plugin: vcpkg, Meson, Ninja, pkgconf, ffmpeg-bin2c, the gettext tools, Jinja and
+MarkupSafe (for libplacebo), cxxopts (for Bungee's command line program), and Rust 1.88.0 (for DeepFilterNet).
+`scripts/get_libraries.*` fetch them, but `get_libraries.sh` expects Meson and Ninja on the system.
+
 ## Through another library
 
 | | |
@@ -104,6 +204,8 @@ XvSignalTool video tonemap libplacebo in.yuv out.yuv --size 3840x2160 --format p
   every picture. Their plugins free it.
 - ONNX Runtime 1.28 to 1.32 for Android crash while loading on the emulator of a PC. Android therefore gets
   1.27, the other systems 1.32.
+- OpenEXR 3.5.5 needs Android 9 (API 28), because of `aligned_alloc`. XvSignal is for Android 7 and later,
+  where `openimageio`, which needs OpenEXR, is therefore left out.
 - DeepFilterNet for Windows has to be built with Rust 1.88: newer versions together with the linker of
   MinGW make a DLL that crashes. `get_libraries.sh` takes care of that.
 - `libplacebo` and `vkfft` need a driver for Vulkan. Without a graphics card they work with a software

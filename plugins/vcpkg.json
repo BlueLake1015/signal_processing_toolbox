@@ -4,7 +4,7 @@
     { "name": "ffmpeg", "default-features": false, "features": [ "avcodec", "avfilter", "avformat", "swresample", "swscale" ] },
     { "name": "opencv4", "default-features": false, "features": [ "intrinsics", "thread" ] },
     "opencolorio",
-    { "name": "openimageio", "default-features": false, "features": [ "webp" ] },
+    { "name": "openimageio", "default-features": false, "features": [ "webp" ], "platform": "!android" },
     { "name": "libvips", "features": [ "jpeg", "lcms", "png", "webp" ], "platform": "linux" },
     { "name": "leptonica", "default-features": false },
     "libwebp",

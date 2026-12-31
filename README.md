@@ -147,8 +147,8 @@ case `-DXVSIG_SHARED=OFF` links it statically.
 ### In a Visual Studio project
 
 Add `include` to the include directories, `lib\XvSignal.lib` to the linker input, and put
-`bin\XvSignal.dll` next to the program, with the plugins that it uses in a folder `xvsignal`. The Visual
-C++ Redistributable is not needed.
+`bin\XvSignal.dll` next to the program, with the plugins that it uses in a folder `xvsignal`. Only the
+plugins `onnxruntime` and `ncnn` need the Visual C++ Redistributable.
 
 ### In an Android project
 
